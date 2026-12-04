@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>When not to send you calls | Dragon Unicorn Labs</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .status { border-radius: 10px; padding: 14px 18px; margin: 16px 0 8px; font-weight: 600; }
+  .status.on { background: #e7f5ec; color: #1e6b3a; }
+  .status.off { background: #fdf0e6; color: #8a4b12; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+  .row label { font-weight: 400; margin: 0; }
+  .day { display: grid; grid-template-columns: 120px 1fr; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .day .times { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  input[type=time], input[type=date], input[type=number], input[type=datetime-local] { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+  input[type=number] { width: 80px; }
+  .choices label { display: block; font-weight: 400; margin: 6px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-top: 12px; }
+  .grid button { font: inherit; font-size: 14px; padding: 8px 6px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; text-align: left; }
+  .grid button.work { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .grid button small { display: block; opacity: .8; }
+  button.primary { font: inherit; font-weight: 600; background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 10px 20px; cursor: pointer; }
+  button.plain { font: inherit; background: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  #msg { margin-left: 12px; }
+  #msg.err { color: #b42318; }
+  .hint { color: var(--muted); font-size: 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html">Dragon Unicorn Labs</a>
+</header>
+<main>
+  <p id="loading">Loading your settings…</p>
+  <p id="fail" class="status off" hidden></p>
+
+  <div id="app" hidden>
+    <h1>When not to send you calls</h1>
+    <p class="lede" id="who"></p>
+    <p>When a caller asks to talk to someone, the receptionist can connect them to you. Set the times you can't take those calls. During those times it takes a message for you instead, and you still get the text and email.</p>
+    <p id="notOnList" class="hint" hidden>You're not set up to take connected calls yet. These settings start to count once you are.</p>
+    <div id="status" class="status"></div>
+
+    <h2>Pause for now</h2>
+    <div class="card">
+      <div class="row">
+        <label for="until">No connected calls until</label>
+        <input type="datetime-local" id="until">
+        <button type="button" class="plain" id="clearPause">Clear pause</button>
+      </div>
+      <p class="hint">For a one-off, like an extra shift. It ends by itself. Up to 60 days.</p>
+    </div>
+
+    <h2>Your regular schedule</h2>
+    <div class="card choices">
+      <label><input type="radio" name="kind" value="none"> Always OK to connect callers to me</label>
+      <label><input type="radio" name="kind" value="weekly"> Same hours every week</label>
+      <label><input type="radio" name="kind" value="rotation"> Rotating shifts (my days change on a cycle)</label>
+
+      <div id="weekly" hidden>
+        <p class="hint">Tick each day you're unavailable and set the hours. If the end time is earlier than the start, it runs into the next morning.</p>
+        <div id="days"></div>
+      </div>
+
+      <div id="rotation" hidden>
+        <div class="row"><label for="rStart">First day of a cycle</label><input type="date" id="rStart"></div>
+        <div class="row"><label for="rLen">Days in the cycle</label><input type="number" id="rLen" min="2" max="56" value="14"></div>
+        <div class="row"><label for="rShift">Shift starts at</label><input type="time" id="rShift" value="06:00">
+          <label for="rHours">and lasts</label><input type="number" id="rHours" min="1" max="24" step="0.25" value="12"><span>hours</span></div>
+        <p class="hint">Tap the days you work in one cycle. The pattern then repeats.</p>
+        <div class="grid" id="cycle"></div>
+      </div>
+    </div>
+
+    <p><button type="button" class="primary" id="save">Save</button><span id="msg" role="status"></span></p>
+
+    <h2>Your next two weeks</h2>
+    <ul id="upcoming"></ul>
+  </div>
+</main>
+<footer>
+  <p>Keep this link to yourself: anyone with it can change these settings. Lost it, or want a new one? Email <a href="mailto:ops@dragonunicornlabs.com">ops@dragonunicornlabs.com</a>.</p>
+</footer>
+<script>
+(() => {
+  const API = "https://rrlmsqdnilwdzcvtjlcc.supabase.co/functions/v1/person-settings";
+  const token = new URLSearchParams(location.hash.slice(1)).get("t") || "";
+  const $ = (id) => document.getElementById(id);
+  const DAYS = [[1, "Monday"], [2, "Tuesday"], [3, "Wednesday"], [4, "Thursday"], [5, "Friday"], [6, "Saturday"], [0, "Sunday"]];
+  let pattern = [];
+
+  async function call(method, body) {
+    const res = await fetch(API, {
+      method,
+      headers: { "x-settings-token": token, ...(body ? { "content-type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || "Something went wrong. Try again in a minute.");
+    return json;
+  }
+
+  // Weekly rows
+  for (const [d, label] of DAYS) {
+    const row = document.createElement("div");
+    row.className = "day";
+    row.innerHTML = `<label><input type="checkbox" data-day="${d}"> ${label}</label>
+      <span class="times"><input type="time" data-start="${d}" value="07:00"> to <input type="time" data-end="${d}" value="17:00"></span>`;
+    $("days").appendChild(row);
+  }
+
+  function dayLabel(i) {
+    const s = $("rStart").value;
+    if (!s) return "";
+    const d = new Date(s + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() + i);
+    return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  }
+
+  function drawCycle() {
+    const len = Math.max(2, Math.min(56, parseInt($("rLen").value, 10) || 14));
+    pattern = Array.from({ length: len }, (_, i) => !!pattern[i]);
+    $("cycle").innerHTML = "";
+    pattern.forEach((on, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = on ? "work" : "";
+      b.innerHTML = `Day ${i + 1}: ${on ? "Working" : "Off"}<small>${dayLabel(i)}</small>`;
+      b.onclick = () => { pattern[i] = !pattern[i]; drawCycle(); };
+      $("cycle").appendChild(b);
+    });
+  }
+
+  function showKind() {
+    const kind = document.querySelector("input[name=kind]:checked")?.value || "none";
+    $("weekly").hidden = kind !== "weekly";
+    $("rotation").hidden = kind !== "rotation";
+  }
+
+  function toLocalInput(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  function render(s) {
+    $("who").textContent = `${s.first_name}, ${s.business_name}`;
+    $("notOnList").hidden = s.takes_transfers;
+    $("status").className = "status " + (s.blocked_now ? "off" : "on");
+    $("status").textContent = s.blocked_now
+      ? "Right now: callers are not being connected to you."
+      : "Right now: callers who ask for you can be connected to you.";
+    $("until").value = toLocalInput(s.no_transfer_until);
+    const sch = s.schedule || { kind: "none" };
+    document.querySelector(`input[name=kind][value=${sch.kind}]`).checked = true;
+    if (sch.kind === "weekly") {
+      document.querySelectorAll("[data-day]").forEach((c) => (c.checked = false));
+      for (const b of sch.blocks) {
+        document.querySelector(`[data-day="${b.day}"]`).checked = true;
+        document.querySelector(`[data-start="${b.day}"]`).value = b.start;
+        document.querySelector(`[data-end="${b.day}"]`).value = b.end;
+      }
+    }
+    if (sch.kind === "rotation") {
+      $("rStart").value = sch.start_date;
+      $("rLen").value = sch.pattern.length;
+      $("rShift").value = sch.shift_start;
+      $("rHours").value = sch.shift_hours;
+      pattern = sch.pattern.slice();
+    }
+    drawCycle();
+    showKind();
+    $("upcoming").innerHTML = "";
+    const items = s.upcoming.length ? s.upcoming : ["No regular hours set: callers can be connected to you any time you're not paused."];
+    for (const t of items) { const li = document.createElement("li"); li.textContent = t; $("upcoming").appendChild(li); }
+  }
+
+  function collect() {
+    const kind = document.querySelector("input[name=kind]:checked")?.value || "none";
+    let schedule = { kind: "none" };
+    if (kind === "weekly") {
+      const blocks = [...document.querySelectorAll("[data-day]:checked")].map((c) => {
+        const d = Number(c.dataset.day);
+        return { day: d, start: document.querySelector(`[data-start="${d}"]`).value, end: document.querySelector(`[data-end="${d}"]`).value };
+      });
+      schedule = { kind, blocks };
+    } else if (kind === "rotation") {
+      schedule = { kind, start_date: $("rStart").value, pattern, shift_start: $("rShift").value, shift_hours: Number($("rHours").value) };
+    }
+    const u = $("until").value;
+    return { schedule, no_transfer_until: u ? new Date(u).toISOString() : null };
+  }
+
+  async function save() {
+    $("msg").className = "";
+    $("msg").textContent = "Saving…";
+    try {
+      render(await call("POST", collect()));
+      $("msg").textContent = "Saved.";
+    } catch (e) {
+      $("msg").className = "err";
+      $("msg").textContent = e.message;
+    }
+  }
+
+  document.querySelectorAll("input[name=kind]").forEach((r) => r.addEventListener("change", showKind));
+  $("rLen").addEventListener("input", drawCycle);
+  $("rStart").addEventListener("input", drawCycle);
+  $("clearPause").onclick = () => { $("until").value = ""; save(); };
+  $("save").onclick = save;
+
+  call("GET")
+    .then((s) => { $("loading").hidden = true; $("app").hidden = false; render(s); })
+    .catch((e) => { $("loading").hidden = true; $("fail").hidden = false; $("fail").textContent = e.message; });
+})();
+</script>
+</body>
+</html>
