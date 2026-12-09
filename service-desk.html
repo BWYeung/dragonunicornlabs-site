@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Service Desk | Dragon Unicorn Labs</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  /* Ben's and Erin's desk. Phone-first: one column, big tap targets. */
+  main { max-width: 820px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 16px; }
+  .tabs button, .bar select, button.plain, button.primary { font: inherit; font-size: 15px; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  .tabs button { border: 1px solid var(--line); background: #fff; }
+  .tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  button.primary { background: var(--accent); color: #fff; border: 0; font-weight: 600; }
+  button.plain { background: #fff; border: 1px solid var(--line); }
+  select, input, textarea { font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; width: 100%; background: #fff; }
+  .bar select { width: auto; }
+  textarea { min-height: 90px; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; font-size: 15px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } header, main { padding: 0 14px; } }
+  .ticket { display: block; width: 100%; text-align: left; border: 1px solid var(--line); border-left: 6px solid var(--line); border-radius: 8px;
+            padding: 10px 12px; margin: 8px 0; background: #fff; font: inherit; cursor: pointer; }
+  .ticket.at_risk { border-left-color: #c92a2a; }
+  .ticket.breached { border-left-color: #000; background: #f3f3f3; }
+  .ticket .top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--muted); }
+  .ticket .title { font-weight: 600; margin: 2px 0; }
+  .pill { display: inline-block; border-radius: 999px; padding: 0 8px; font-size: 13px; font-weight: 600; background: var(--line); }
+  .pill.P1 { background: #c92a2a; color: #fff; } .pill.P2 { background: #f08c00; color: #fff; }
+  .due.at_risk { color: #c92a2a; font-weight: 600; } .due.breached { color: #000; font-weight: 700; }
+  .events { list-style: none; padding: 0; margin: 0; }
+  .events li { border-top: 1px solid var(--line); padding: 8px 0; font-size: 15px; }
+  .events .meta { color: var(--muted); font-size: 13px; }
+  .events .customer { border-left: 3px solid var(--accent); padding-left: 8px; }
+  .body { white-space: pre-wrap; word-break: break-word; }
+  #msg { margin: 8px 0; min-height: 1.4em; }
+  #msg.err { color: #b42318; } #msg.ok { color: #1e6b3a; }
+  details summary { cursor: pointer; color: var(--accent); margin-top: 12px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html">Dragon Unicorn Labs · Service Desk</a>
+  <button id="signout" class="plain" hidden>Sign out</button>
+</header>
+<main>
+  <p id="msg" role="status"></p>
+
+  <!-- Sign in -->
+  <form id="login" class="card" hidden>
+    <h1>Sign in</h1>
+    <p class="small">For Ben and Erin only.</p>
+    <label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+    <p><button class="primary" type="submit">Sign in</button></p>
+  </form>
+
+  <div id="app" hidden>
+    <div class="bar tabs">
+      <button data-view="mine">My queue</button>
+      <button data-view="open">All open</button>
+      <button data-view="kb">KB</button>
+      <button data-view="new">+ New</button>
+      <select id="product" aria-label="Product"><option value="">All products</option></select>
+    </div>
+    <section id="list"></section>
+    <section id="detail" hidden></section>
+    <section id="kb" hidden></section>
+    <form id="newform" class="card" hidden></form>
+  </div>
+</main>
+<script>
+(() => {
+  // ---------------------------------------------------------------- settings
+  // The publishable key is meant for web pages: it lets the page sign in with Supabase Auth and
+  // nothing else here. Tickets are only reachable through the desk functions, which check the login.
+  const SUPABASE = "https://rrlmsqdnilwdzcvtjlcc.supabase.co";
+  const PUBLISHABLE_KEY = "sb_publishable_O0NWyLfeck2OSa_i6Td-lw_n0m2jIl_";
+  const FN = SUPABASE + "/functions/v1/";
+  const KEY = "dsd_session";
+
+  const $ = (id) => document.getElementById(id);
+  // Builds elements without ever parsing text as HTML: ticket text comes from clients.
+  function el(tag, props, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else if (v !== null && v !== undefined && v !== false) n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) n.append(c instanceof Node ? c : String(c));
+    return n;
+  }
+  const say = (text, kind = "") => { $("msg").textContent = text; $("msg").className = kind; };
+  const when = (iso) => iso ? new Date(iso).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+
+  // ---------------------------------------------------------------- sign-in (Supabase Auth REST)
+  let session = null;
+  try { session = JSON.parse(localStorage.getItem(KEY)); } catch { session = null; }
+  async function auth(grant, body) {
+    const r = await fetch(`${SUPABASE}/auth/v1/token?grant_type=${grant}`, {
+      method: "POST", headers: { apikey: PUBLISHABLE_KEY, "content-type": "application/json" }, body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error_description || j.msg || "Sign-in failed.");
+    session = { access: j.access_token, refresh: j.refresh_token, until: Date.now() + (j.expires_in - 60) * 1000 };
+    localStorage.setItem(KEY, JSON.stringify(session));
+  }
+  async function token() {
+    if (!session) return null;
+    if (Date.now() > session.until) {
+      try { await auth("refresh_token", { refresh_token: session.refresh }); } catch { signOut(); return null; }
+    }
+    return session.access;
+  }
+  function signOut() { session = null; localStorage.removeItem(KEY); show(); }
+
+  async function call(fn, body) {
+    const t = await token();
+    if (!t) { show(); throw new Error("Please sign in."); }
+    const r = await fetch(FN + fn, { method: "POST", headers: { authorization: `Bearer ${t}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({ ok: false, error: "No answer from the desk." }));
+    if (r.status === 401) { signOut(); throw new Error(j.error || "Please sign in."); }
+    if (!r.ok || j.ok === false) throw new Error((j.errors && j.errors.join(" ")) || j.error || "Something went wrong.");
+    return j;
+  }
+  const staff = (action, extra = {}) => call("desk-staff", { action, ...extra });
+
+  // ---------------------------------------------------------------- state and views
+  let me = null, products = [], people = [], view = "mine";
+
+  async function show() {
+    const signedIn = !!session;
+    $("login").hidden = signedIn; $("app").hidden = !signedIn; $("signout").hidden = !signedIn;
+    if (!signedIn) return;
+    if (!me) {
+      try {
+        const j = await staff("me");
+        me = j.me; products = j.products; people = j.staff;
+        $("product").replaceChildren(el("option", { value: "" }, "All products"), ...products.map((p) => el("option", { value: p.slug }, p.name)));
+      } catch (e) { say(e.message, "err"); return; }
+    }
+    const h = decodeURIComponent(location.hash.slice(1));
+    if (/^DUL-\d+$/.test(h) || /^[0-9a-f-]{36}$/.test(h)) return openTicket(h);
+    render();
+  }
+
+  function setView(v) { view = v; history.replaceState(null, "", location.pathname); render(); }
+  function render() {
+    for (const b of document.querySelectorAll(".tabs button")) b.classList.toggle("on", b.dataset.view === view);
+    $("list").hidden = !(view === "mine" || view === "open"); $("detail").hidden = true;
+    $("kb").hidden = view !== "kb"; $("newform").hidden = view !== "new";
+    if (view === "mine" || view === "open") loadList();
+    if (view === "kb") loadKb();
+    if (view === "new") newTicketForm();
+  }
+
+  async function loadList() {
+    $("list").replaceChildren(el("p", { class: "small" }, "Loading…"));
+    try {
+      const { tickets } = await staff("list", { view, product: $("product").value || null });
+      if (!tickets.length) return $("list").replaceChildren(el("p", {}, view === "mine" ? "Nothing assigned to you. 🎉" : "No open tickets."));
+      $("list").replaceChildren(...tickets.map((t) => el("button", { class: `ticket ${t.sla_stage}`, onclick: () => openTicket(t.id) },
+        el("div", { class: "top" },
+          el("span", {}, el("span", { class: `pill ${t.priority}` }, t.priority), " ", t.number, " · ", t.product),
+          el("span", { class: `due ${t.sla_stage}` }, t.sla_stage === "paused" ? "waiting on client" : t.sla_stage === "breached" ? `breached ${when(t.sla_due)}` : t.sla_due ? `${t.sla_window === "response" ? "respond" : "fix"} by ${when(t.sla_due)}` : "")),
+        el("div", { class: "title" }, t.title),
+        el("div", { class: "small" }, [t.type, t.status.replaceAll("_", " "), t.organization || t.contact, t.assignee].filter(Boolean).join(" · ")))));
+    } catch (e) { say(e.message, "err"); }
+  }
+
+  // ---------------------------------------------------------------- ticket detail
+  async function openTicket(ref) {
+    say("");
+    $("list").hidden = true; $("kb").hidden = true; $("newform").hidden = true; $("detail").hidden = false;
+    $("detail").replaceChildren(el("p", { class: "small" }, "Loading…"));
+    let d;
+    try { d = await staff("get", /^DUL-/.test(ref) ? { number: ref } : { id: ref }); } catch (e) { return say(e.message, "err"); }
+    const t = d.ticket;
+    history.replaceState(null, "", "#" + t.number);
+    const opt = (v, label, cur) => el("option", { value: v, selected: v === cur }, label);
+    const status = el("select", { id: "f-status" }, ...["new", "in_progress", "waiting_on_client", "resolved", "closed"].map((s) => opt(s, s.replaceAll("_", " "), t.status)));
+    const priority = el("select", { id: "f-priority" }, ...["P1", "P2", "P3", "P4"].map((p) => opt(p, p, t.priority)));
+    const owner = el("select", { id: "f-owner" }, opt("", "Nobody", t.assignee_id || ""), ...people.map((p) => opt(p.id, p.name, t.assignee_id)));
+    const note = el("textarea", { id: "f-note", placeholder: "Add a note (optional)" });
+    const vis = el("select", { id: "f-vis" }, opt("internal", "Internal note", "internal"), opt("customer", "Client can see this", ""));
+    const resolution = el("textarea", { id: "f-resolution", placeholder: "What was done, in words for the client" });
+    const resWrap = el("div", { hidden: t.status !== "resolved" && status.value !== "resolved" },
+      el("label", { for: "f-resolution" }, "Resolution (emailed to the client and shown on their page)"), resolution);
+    status.addEventListener("change", () => {
+      resWrap.hidden = !(status.value === "resolved" || (status.value === "closed" && t.status !== "resolved"));
+      if (status.value === "waiting_on_client") { vis.value = "customer"; note.placeholder = "What do you need from the client? (emailed to them)"; }
+      else { vis.value = "internal"; note.placeholder = "Add a note (optional)"; }
+    });
+
+    async function save() {
+      const body = { id: t.id };
+      if (status.value !== t.status) body.status = status.value;
+      if (priority.value !== t.priority) body.priority = priority.value;
+      if ((owner.value || null) !== (t.assignee_id || null)) body.assignee_id = owner.value || null;
+      if (note.value.trim()) { body.note = note.value.trim(); body.visibility = vis.value; }
+      if ((status.value === "resolved" || status.value === "closed") && t.status !== "resolved" && t.status !== "closed") body.resolution_note = resolution.value.trim();
+      if (Object.keys(body).length === 1) return say("Nothing to save.");
+      try { await staff("update", body); await openTicket(t.id); say("Saved.", "ok"); } catch (e) { say(e.message, "err"); }
+    }
+
+    const kbPick = el("select", {}, el("option", { value: "" }, "Link a KB article…"));
+    staff("kb_list", { product: t.product_slug }).then(({ articles }) =>
+      kbPick.append(...articles.map((a) => el("option", { value: a.id }, a.title)))).catch(() => {});
+    kbPick.addEventListener("change", async () => {
+      if (!kbPick.value) return;
+      try { await staff("link_kb", { id: t.id, kb_article_id: kbPick.value }); openTicket(t.id); } catch (e) { say(e.message, "err"); }
+    });
+
+    const isChange = t.type === "change";
+    $("detail").replaceChildren(
+      el("p", {}, el("button", { class: "plain", onclick: () => setView(view === "kb" || view === "new" ? "open" : view) }, "← Back")),
+      el("h1", {}, t.number, " ", t.title),
+      el("p", { class: "small" }, [t.type, t.product, t.organization, t.contact, t.contact_email, t.contact_phone, t.service && `service: ${t.service}`,
+        t.request_type, t.parent_number && `part of ${t.parent_number}`, t.external_ref && `ref ${t.external_ref}`].filter(Boolean).join(" · ")),
+      el("p", { class: `due ${t.sla_stage}` }, t.sla_stage === "met" ? "Resolved." : t.sla_stage === "paused" ? "Clock paused: waiting on the client." :
+        `${t.sla_window === "response" ? "Respond" : "Resolve"} by ${when(t.sla_due)}${t.sla_stage === "breached" ? " (breached)" : t.sla_stage === "at_risk" ? " (at risk)" : ""}`),
+      t.description ? el("div", { class: "card body" }, t.description) : null,
+      isChange ? el("div", { class: "card" },
+        el("div", {}, el("b", {}, "Change: "), `risk ${t.risk || "?"}`, t.scheduled_for ? ` · scheduled ${when(t.scheduled_for)}` : ""),
+        t.rollback_plan ? el("div", { class: "body" }, "Rollback: ", t.rollback_plan) : null,
+        el("div", {}, t.approved_by ? `Approved by ${t.approved_by} ${when(t.approved_at)}` : t.risk === "high" ? "Needs Ben's approval before it goes ahead." : "Low risk: pre-approved."),
+        !t.approved_by && t.risk === "high" && me.can_approve_changes ? el("button", { class: "primary", onclick: async () => {
+          try { await staff("approve", { id: t.id }); openTicket(t.id); } catch (e) { say(e.message, "err"); } } }, "Approve this change") : null) : null,
+      el("div", { class: "row" },
+        el("div", {}, el("label", { for: "f-status" }, "Status"), status),
+        el("div", {}, el("label", { for: "f-priority" }, "Priority"), priority)),
+      el("label", { for: "f-owner" }, "Owner"), owner,
+      el("label", { for: "f-note" }, "Note"), note, vis, resWrap,
+      el("p", {}, el("button", { class: "primary", onclick: save }, "Save")),
+      el("div", { class: "bar" }, kbPick,
+        t.status === "resolved" || t.status === "closed" ? el("button", { class: "plain", onclick: () => kbFromTicket(t) }, "Save as KB article (draft)") : null),
+      d.kb.length ? el("p", { class: "small" }, "KB: ", d.kb.map((k) => k.title).join(", ")) : null,
+      el("h2", {}, "History"),
+      el("ul", { class: "events" }, ...d.events.slice().reverse().map((e) => el("li", { class: e.visibility === "customer" ? "customer" : "" },
+        el("div", { class: "meta" }, when(e.at), " · ", e.who.startsWith("staff:") ? "staff" : e.who, " · ", e.kind.replaceAll("_", " "),
+          e.visibility === "customer" ? " · client can see" : ""),
+        e.body ? el("div", { class: "body" }, e.body) : null,
+        Object.keys(e.data || {}).length ? el("div", { class: "meta" }, Object.entries(e.data).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · ")) : null))),
+    );
+  }
+
+  async function kbFromTicket(t) {
+    const title = prompt("Article title", t.title);
+    if (!title) return;
+    try {
+      await staff("kb_save", { title, body: `${t.description || ""}\n\nResolution: ${t.resolution_note || ""}`.trim(),
+        audience: "internal", status: "draft", product: t.product_slug, source_ticket_id: t.id });
+      await openTicket(t.id); say("Saved as a draft KB article.", "ok");
+    } catch (e) { say(e.message, "err"); }
+  }
+
+  // ---------------------------------------------------------------- knowledge base
+  async function loadKb() {
+    $("kb").replaceChildren(el("p", { class: "small" }, "Loading…"));
+    try {
+      const { articles } = await staff("kb_list", { product: $("product").value || null });
+      $("kb").replaceChildren(...articles.map((a) => el("details", { class: "card" },
+        el("summary", {}, a.title, " ", el("span", { class: "pill" }, a.status), " ", el("span", { class: "small" }, a.audience, a.product ? ` · ${a.product}` : "")),
+        el("div", { class: "body" }, a.body),
+        el("p", {}, el("button", { class: "plain", onclick: async () => {
+          const body = prompt("Edit the article (markdown)", a.body); if (body === null) return;
+          try { await staff("kb_save", { id: a.id, title: a.title, body, audience: a.audience, status: a.status }); loadKb(); } catch (e) { say(e.message, "err"); }
+        } }, "Edit"), " ", a.status === "draft" ? el("button", { class: "plain", onclick: async () => {
+          try { await staff("kb_save", { id: a.id, title: a.title, body: a.body, audience: a.audience, status: "published" }); loadKb(); } catch (e) { say(e.message, "err"); }
+        } }, "Publish") : null))));
+      if (!articles.length) $("kb").replaceChildren(el("p", {}, "No articles yet."));
+    } catch (e) { say(e.message, "err"); }
+  }
+
+  // ---------------------------------------------------------------- new ticket (staff form → desk-intake)
+  async function newTicketForm() {
+    const f = $("newform");
+    f.noValidate = true;   // the desk checks every field and says what's wrong; a hidden field can't block Send
+    const idem = crypto.randomUUID();   // one per form opened: a double tap makes one ticket
+    const productSel = el("select", { id: "n-product", required: true }, ...products.map((p) => el("option", { value: p.slug, selected: p.slug === ($("product").value || "ai-receptionist") }, p.name)));
+    const org = el("select", { id: "n-org" }), contact = el("select", { id: "n-contact" });
+    const about = el("select", { id: "n-about" }, el("option", { value: "not_working" }, "Something isn't working"),
+      el("option", { value: "change" }, "A change they'd like"), el("option", { value: "question" }, "A question"));
+    const desc = el("textarea", { id: "n-desc", required: true, placeholder: "What happened or what's wanted" });
+    const name = el("input", { id: "n-name", placeholder: "Name" }), email = el("input", { id: "n-email", type: "email", placeholder: "Email" }),
+      phone = el("input", { id: "n-phone", type: "tel", placeholder: "Phone" });
+    const type = el("select", { id: "n-type" }, el("option", { value: "" }, "From 'what's this about'"),
+      ...["incident", "request", "problem", "change"].map((x) => el("option", { value: x }, x)));
+    const priority = el("select", { id: "n-priority" }, el("option", { value: "" }, "From impact / request type"), ...["P1", "P2", "P3", "P4"].map((p) => el("option", { value: p }, p)));
+    const service = el("select", { id: "n-service" }), rtype = el("select", { id: "n-rtype" }), parent = el("select", { id: "n-parent" });
+    const risk = el("select", { id: "n-risk" }, el("option", { value: "low" }, "Low (pre-approved)"), el("option", { value: "high" }, "High (needs Ben)"));
+    const rollback = el("textarea", { id: "n-rollback", placeholder: "How to undo it" });
+    const scheduled = el("input", { id: "n-when", type: "datetime-local" });
+    const changeBox = el("div", { hidden: true }, el("label", { for: "n-risk" }, "Risk"), risk, el("label", { for: "n-rollback" }, "Rollback plan"), rollback,
+      el("label", { for: "n-when" }, "Scheduled for"), scheduled);
+    type.addEventListener("change", () => { changeBox.hidden = type.value !== "change"; });
+
+    async function loadOptions() {
+      try {
+        const o = await staff("options", { product: productSel.value });
+        org.replaceChildren(el("option", { value: "" }, "No business"), ...o.organizations.map((x) => el("option", { value: x.id }, x.name)));
+        contact.replaceChildren(el("option", { value: "" }, "New or no contact"), ...o.contacts.map((x) => el("option", { value: x.id }, [x.name, x.email, x.phone].filter(Boolean).join(" · "))));
+        service.replaceChildren(el("option", { value: "" }, "No service"), ...o.services.map((x) => el("option", { value: x.id }, x.name)));
+        rtype.replaceChildren(el("option", { value: "" }, "No request type"), ...o.request_types.map((x) => el("option", { value: x.name }, x.client_label)));
+        parent.replaceChildren(el("option", { value: "" }, "No parent"), ...o.open_tickets.map((x) => el("option", { value: x.id }, `${x.number} ${x.title}`)));
+      } catch (e) { say(e.message, "err"); }
+    }
+    productSel.addEventListener("change", loadOptions);
+
+    // "Log from call": pick a recent AI Receptionist call to pre-fill the form.
+    const callPick = el("select", { id: "n-call" }, el("option", { value: "" }, "Log from a recent call (optional)…"));
+    let calls = [];
+    staff("recent_calls").then((j) => {
+      calls = j.calls;
+      callPick.append(...calls.map((c, i) => el("option", { value: String(i) },
+        `${when(c.at)} · ${c.business || "?"} · ${c.caller_name || c.callback_number || "caller"}${c.urgent ? " · urgent" : ""}`)));
+    }).catch((e) => callPick.replaceChildren(el("option", { value: "" }, e.message)));
+    callPick.addEventListener("change", () => {
+      const c = callPick.value === "" ? null : calls[Number(callPick.value)];
+      if (!c) { externalRef = null; return; }
+      // A call stands alone: clear any business or contact picked before, so one client's call can never
+      // be filed under another. Choose the caller's business again if they're a client.
+      if (productSel.value !== "ai-receptionist") { productSel.value = "ai-receptionist"; loadOptions(); }
+      org.value = ""; contact.value = "";
+      desc.value = `From call ${c.call_id} on ${when(c.at)}${c.business ? ` (${c.business})` : ""}:\n${c.summary}`;
+      if (c.urgent) about.value = "not_working";
+      name.value = c.caller_name || ""; email.value = c.caller_email || ""; phone.value = c.callback_number || "";
+      name.closest("details").open = true;
+      externalRef = c.call_id;
+    });
+    let externalRef = null;
+
+    f.replaceChildren(
+      el("h1", {}, "New ticket"),
+      el("label", { for: "n-call" }, "From a call"), callPick,
+      el("label", { for: "n-product" }, "Product"), productSel,
+      el("div", { class: "row" }, el("div", {}, el("label", { for: "n-org" }, "Business"), org), el("div", {}, el("label", { for: "n-contact" }, "Contact"), contact)),
+      el("details", {}, el("summary", {}, "New contact"), el("div", { class: "row" }, name, email), phone),
+      el("label", { for: "n-about" }, "What's this about?"), about,
+      el("label", { for: "n-desc" }, "Description"), desc,
+      el("details", {}, el("summary", {}, "More fields"),
+        el("div", { class: "row" }, el("div", {}, el("label", { for: "n-type" }, "Type"), type), el("div", {}, el("label", { for: "n-priority" }, "Priority"), priority)),
+        el("label", { for: "n-service" }, "Service"), service, el("label", { for: "n-rtype" }, "Request type"), rtype,
+        el("label", { for: "n-parent" }, "Part of (problem or incident)"), parent, changeBox),
+      el("p", {}, el("button", { class: "primary", type: "submit" }, "Create ticket")),
+    );
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const body = { source: "staff_form", product: productSel.value, description: desc.value, idempotency_key: idem };
+      if (type.value) body.type = type.value; else body.about = about.value;
+      if (priority.value) body.priority = priority.value;
+      if (org.value) body.organization_id = org.value;
+      if (contact.value) body.contact_id = contact.value;
+      else if (name.value || email.value || phone.value) body.contact = { name: name.value || null, email: email.value || null, phone: phone.value || null };
+      if (service.value) body.service_id = service.value;
+      if (rtype.value) body.request_type = rtype.value;
+      if (parent.value) body.parent_id = parent.value;
+      if (externalRef) body.external_ref = externalRef;
+      if (type.value === "change") { body.risk = risk.value; body.rollback_plan = rollback.value || null; if (scheduled.value) body.scheduled_for = new Date(scheduled.value).toISOString(); }
+      try {
+        const j = await call("desk-intake", body);
+        await openTicket(j.ticket.id);
+        say(`${j.created ? "Created" : "Already created"} ${j.ticket.number}.`, "ok");
+      } catch (e) { say(e.message, "err"); }
+    };
+    await loadOptions();
+  }
+
+  // ---------------------------------------------------------------- wiring
+  $("login").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try { await auth("password", { email: $("email").value, password: $("password").value }); me = null; say(""); show(); }
+    catch (err) { say(err.message, "err"); }
+  });
+  $("signout").addEventListener("click", signOut);
+  for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => setView(b.dataset.view));
+  $("product").addEventListener("change", render);
+  window.addEventListener("hashchange", show);
+  show();
+})();
+</script>
+</body>
+</html>

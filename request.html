@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Get help | Dragon Unicorn Labs</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .status { border-radius: 10px; padding: 14px 18px; margin: 16px 0 8px; font-weight: 600; }
+  .status.off { background: #fdf0e6; color: #8a4b12; }
+  .status.on { background: #e7f5ec; color: #1e6b3a; }
+  .choices label { display: block; font-weight: 400; margin: 8px 0; font-size: 17px; }
+  .choices input { margin-right: 8px; transform: scale(1.2); }
+  input[type=text], input[type=email], input[type=tel], textarea, select { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  textarea { min-height: 110px; }
+  .card label.q { display: block; font-weight: 600; margin: 18px 0 6px; }
+  button.primary { font: inherit; font-weight: 600; background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 12px 24px; cursor: pointer; font-size: 18px; }
+  button.primary[disabled] { opacity: .6; }
+  .hint { color: var(--muted); font-size: 15px; }
+  .notice { background: #fff4e6; border-radius: 8px; padding: 10px 14px; font-weight: 600; }
+  .req { border-top: 1px solid var(--line); padding: 12px 0; }
+  .req .top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .req .note { border-left: 3px solid var(--accent); padding-left: 10px; margin: 6px 0; white-space: pre-wrap; word-break: break-word; }
+  .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+  #msg.err { color: #b42318; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html">Dragon Unicorn Labs</a>
+</header>
+<main>
+  <p id="loading">Loading…</p>
+  <p id="fail" class="status off" hidden></p>
+  <div id="app" hidden>
+    <h1>Get help</h1>
+    <p class="lede" id="who"></p>
+    <p id="notice" class="notice" hidden></p>
+
+    <form id="form" class="card" novalidate>
+      <label class="q">What's this about?</label>
+      <div class="choices" id="about"></div>
+
+      <div id="kindWrap" hidden>
+        <label class="q" for="kind">Which kind of change?</label>
+        <select id="kind"></select>
+      </div>
+
+      <label class="q" for="desc">Tell us what happened or what you'd like, in your own words.</label>
+      <textarea id="desc" maxlength="5000" required></textarea>
+
+      <div id="impactWrap">
+        <label class="q">How much is it affecting you?</label>
+        <div class="choices" id="impact"></div>
+      </div>
+
+      <label class="q" for="name">Your name</label>
+      <input type="text" id="name" autocomplete="name" maxlength="120" required>
+      <label class="q" for="phone">Best phone number</label>
+      <input type="tel" id="phone" autocomplete="tel" maxlength="40">
+      <label class="q" for="email">Email</label>
+      <input type="email" id="email" autocomplete="email" maxlength="254">
+      <p class="hint">A phone number or an email, so we can get back to you.</p>
+
+      <label class="q" for="more">Anything else? (optional)</label>
+      <textarea id="more" maxlength="2000"></textarea>
+
+      <!-- Left empty by people; filled by bots. -->
+      <div class="hp" aria-hidden="true"><label for="website">Website</label><input type="text" id="website" tabindex="-1" autocomplete="off"></div>
+
+      <p><button type="submit" class="primary" id="send">Send</button></p>
+      <p id="msg" role="status"></p>
+    </form>
+    <div id="done" class="status on" hidden></div>
+    <p><button type="button" class="primary" id="again" hidden>Send another request</button></p>
+
+    <h2>Your requests</h2>
+    <div id="reqs"><p class="hint">None yet.</p></div>
+  </div>
+</main>
+<footer>
+  <p>Keep this link to yourself: anyone with it can send requests for your business and see their progress. Lost it, or want a new one? Email <a href="mailto:ops@dragonunicornlabs.com">ops@dragonunicornlabs.com</a>.</p>
+</footer>
+<script>
+(() => {
+  const FN = "https://rrlmsqdnilwdzcvtjlcc.supabase.co/functions/v1/";
+  const token = new URLSearchParams(location.hash.slice(1)).get("t") || "";
+  const $ = (id) => document.getElementById(id);
+  // Builds elements without parsing text as HTML.
+  function el(tag, props, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k === "class") n.className = v; else if (v !== null && v !== undefined && v !== false) n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) n.append(c instanceof Node ? c : String(c));
+    return n;
+  }
+  const day = (iso) => new Date(iso).toLocaleDateString([], { month: "short", day: "numeric" });
+  let pageId = crypto.randomUUID();   // one per page load: a double-tapped Send makes one request
+
+  function fail(text) { $("loading").hidden = true; $("fail").textContent = text; $("fail").hidden = false; }
+
+  async function post(fn, body) {
+    const r = await fetch(FN + fn, { method: "POST", headers: { "x-desk-token": token, "content-type": "application/json" }, body: JSON.stringify(body || {}) });
+    const j = await r.json().catch(() => ({ ok: false, error: "No answer. Try again in a minute." }));
+    return { status: r.status, j };
+  }
+
+  function showRequests(list) {
+    if (!list.length) return $("reqs").replaceChildren(el("p", { class: "hint" }, "None yet."));
+    $("reqs").replaceChildren(...list.map((t) => el("div", { class: "req" },
+      el("div", { class: "top" }, el("b", {}, t.number, " ", t.title), el("span", { class: "hint" }, t.status_words, " · ", day(t.created_at))),
+      ...(t.notes || []).map((n) => el("div", { class: "note" }, n.note, el("div", { class: "hint" }, day(n.at)))))));
+  }
+
+  async function load() {
+    if (!/^[0-9a-f]{64}$/.test(token)) return fail("This link isn't complete. Please use the full link Dragon Unicorn Labs sent you.");
+    const { status, j } = await post("desk-portal");
+    if (!j.ok) return fail(status === 401 ? "This link isn't valid any more. Ask Dragon Unicorn Labs for a new one." : j.error);
+    $("who").textContent = `${j.business} · ${j.product}`;
+    if (j.notice) { $("notice").textContent = j.notice; $("notice").hidden = false; }
+    $("about").replaceChildren(...j.questions.about.map((a) => el("label", {}, el("input", { type: "radio", name: "about", value: a.value }), a.label)));
+    $("impact").replaceChildren(...j.questions.impact.map((a) => el("label", {}, el("input", { type: "radio", name: "impact", value: a.value }), a.label)));
+    $("kind").replaceChildren(el("option", { value: "" }, "Choose one"), ...j.questions.request_types.map((r) => el("option", { value: r.name }, r.client_label)));
+    for (const r of document.querySelectorAll("input[name=about]")) r.addEventListener("change", () => {
+      $("kindWrap").hidden = r.value !== "change" || !r.checked;
+      $("impactWrap").hidden = r.value === "question" && r.checked;
+    });
+    showRequests(j.tickets);
+    $("loading").hidden = true; $("app").hidden = false;
+  }
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const about = document.querySelector("input[name=about]:checked")?.value;
+    const impact = document.querySelector("input[name=impact]:checked")?.value;
+    const problems = [];
+    if (!about) problems.push("Choose what this is about.");
+    if (!$("desc").value.trim()) problems.push("Tell us what happened or what you'd like.");
+    if (about !== "question" && !impact) problems.push("Choose how much it's affecting you.");
+    if (!$("name").value.trim()) problems.push("Add your name.");
+    if (!$("phone").value.trim() && !$("email").value.trim()) problems.push("Add a phone number or an email.");
+    if ($("email").value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("email").value.trim())) problems.push("Check your email address.");
+    if ($("phone").value.trim() && $("phone").value.replace(/\D/g, "").length < 10) problems.push("Check your phone number, with the area code.");
+    if (problems.length) { $("msg").textContent = problems.join(" "); $("msg").className = "err"; return; }
+
+    const body = {
+      source: "client_form", about, description: $("desc").value, idempotency_key: pageId,
+      contact: { name: $("name").value, phone: $("phone").value || null, email: $("email").value || null },
+      website: $("website").value,
+    };
+    if (about !== "question") body.impact = impact;
+    if (about === "change" && $("kind").value) body.request_type = $("kind").value;
+    if ($("more").value.trim()) body.anything_else = $("more").value;
+
+    $("send").disabled = true; $("msg").textContent = "Sending…"; $("msg").className = "";
+    try {
+      let res;
+      try { res = await post("desk-intake", body); }
+      catch { throw new Error("We couldn't reach Dragon Unicorn Labs. Check your connection and press Send again."); }
+      const { status, j } = res;
+      if (!j.ok) {
+        // Server wording is for developers ("contact.email ..."): say it plainly instead.
+        throw new Error(status === 429 ? "Too many requests just now. Please wait a few minutes and press Send again."
+          : status === 400 ? "Something in the form needs another look: check your answers, email and phone, then press Send again."
+          : status === 401 ? "This link isn't valid any more. Ask Dragon Unicorn Labs for a new one."
+          : "That didn't go through. Please press Send again in a minute.");
+      }
+      $("form").hidden = true;
+      $("done").textContent = j.ticket ? `Thanks, we've got it. Your request number is ${j.ticket.number}. We'll be in touch.` : "Thanks, we've got it.";
+      $("done").hidden = false;
+      $("again").hidden = false;
+      const again = await post("desk-portal");
+      if (again.j.ok) showRequests(again.j.tickets);
+    } catch (err) {
+      $("msg").textContent = err.message; $("msg").className = "err";
+    } finally { $("send").disabled = false; }
+  });
+
+  // A fresh form (and a fresh request id) for the next request.
+  $("again").addEventListener("click", () => location.reload());
+  load().catch(() => fail("Something went wrong. Try again in a minute."));
+})();
+</script>
+</body>
+</html>
