@@ -24,17 +24,58 @@
   @media (max-width: 560px) { .row { grid-template-columns: 1fr; } header, main { padding: 0 14px; } }
   .ticket { display: block; width: 100%; text-align: left; border: 1px solid var(--line); border-left: 6px solid var(--line); border-radius: 8px;
             padding: 10px 12px; margin: 8px 0; background: #fff; font: inherit; cursor: pointer; }
-  .ticket.at_risk { border-left-color: #c92a2a; }
-  .ticket.breached { border-left-color: #000; background: #f3f3f3; }
+  /* Late is the loudest thing on the screen (strong red and a "Late" label); due soon is amber;
+     grey is kept for "waiting on client" only, so nothing late ever looks finished. */
+  .ticket.at_risk { border-left-color: #e8590c; }
+  .ticket.breached { border-left-color: #c92a2a; background: #fff5f5; border-color: #f1aeb5; }
+  .ticket.paused { background: #f6f6f6; }
+  .late { display: inline-block; background: #c92a2a; color: #fff; border-radius: 4px; padding: 0 6px; font-weight: 700; font-size: 13px; letter-spacing: .02em; }
   .ticket .top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--muted); }
   .ticket .title { font-weight: 600; margin: 2px 0; }
   .pill { display: inline-block; border-radius: 999px; padding: 0 8px; font-size: 13px; font-weight: 600; background: var(--line); }
   .pill.P1 { background: #c92a2a; color: #fff; } .pill.P2 { background: #f08c00; color: #fff; }
-  .due.at_risk { color: #c92a2a; font-weight: 600; } .due.breached { color: #000; font-weight: 700; }
+  .due.at_risk { color: #c2410c; font-weight: 600; } .due.breached { color: #c92a2a; font-weight: 700; }
   .events { list-style: none; padding: 0; margin: 0; }
   .events li { border-top: 1px solid var(--line); padding: 8px 0; font-size: 15px; }
   .events .meta { color: var(--muted); font-size: 13px; }
-  .events .customer { border-left: 3px solid var(--accent); padding-left: 8px; }
+  .events .customer { border-left: 4px solid var(--accent); padding-left: 8px; }
+  .events .internal { border-left: 4px solid #adb5bd; padding-left: 8px; background: #f6f6f6; }
+  .tag { display: inline-block; border-radius: 4px; padding: 0 6px; font-weight: 600; font-size: 12px; }
+  .tag.sent { background: var(--accent); color: #fff; } .tag.internal { background: #dee2e6; color: #343a40; }
+  /* The ticket screen: one action row, then the two boxes (never a switch between them). */
+  .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0; }
+  .actions .act { font: inherit; font-size: 15px; font-weight: 600; padding: 12px 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .box { border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
+  .box-head { margin-bottom: 4px; }
+  .box textarea { min-height: 100px; }
+  .box-actions { margin: 10px 0 0; }
+  .client-box { border: 2px solid var(--accent); background: #f3f5ff; }
+  .internal-box { border: 1px dashed #868e96; background: #f1f3f5; }
+  .internal-box textarea { background: #f8f9fa; }
+  .preview .quote { border-left: 4px solid var(--accent); background: #fff; padding: 8px 10px; margin: 6px 0; }
+  /* Clients */
+  .client h2 { margin: 0; } .client-head { margin-bottom: 8px; }
+  .linkbox { background: #f8f9fa; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+  .linkbox code.link { display: block; font-size: 12px; word-break: break-all; margin: 4px 0; }
+  .person { border-top: 1px solid var(--line); padding: 8px 0; } .person.gone { opacity: .7; }
+  .person .note { font-style: italic; } .person .tag { margin-left: 6px; }
+  .person.editing { background: #f8f9fa; padding: 8px 10px; border-radius: 8px; }
+  button.linkish { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+  .warn { background: #fff4e6; color: #8a4b12; border-radius: 8px; padding: 10px 12px; font-weight: 600; }
+  /* Tabs: a top bar on wide screens, a bottom bar on phones; hidden on the ticket screen ("← Back"). */
+  .tabs .short { display: none; }
+  #filter-toggle { display: none; }
+  body.in-ticket .tabs, body.in-ticket #filters { display: none; }
+  @media (max-width: 560px) {
+    .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; margin: 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+            background: #fff; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; flex-wrap: nowrap; }
+    .tabs button { padding: 10px 0; border: 0; }
+    .tabs .long { display: none; } .tabs .short { display: inline; }
+    main { padding-bottom: 80px !important; }
+    #filter-toggle { display: inline-block; }
+    #filters select { display: none; }
+    #filters.open select { display: block; width: 100%; }
+  }
   .body { white-space: pre-wrap; word-break: break-word; }
   button.copy { font-size: 13px; padding: 2px 10px; margin-top: 4px; }
   #msg { margin: 8px 0; min-height: 1.4em; }
@@ -65,12 +106,16 @@
   </form>
 
   <div id="app" hidden>
-    <div class="bar tabs">
-      <button data-view="mine">My queue</button>
-      <button data-view="open">All open</button>
+    <nav class="bar tabs" aria-label="Views">
+      <button data-view="mine"><span class="long">My queue</span><span class="short">Mine</span></button>
+      <button data-view="open"><span class="long">All open</span><span class="short">All</span></button>
       <button data-view="done">Done</button>
       <button data-view="kb">KB</button>
-      <button data-view="new">+ New</button>
+      <button data-view="clients">Clients</button>
+      <button data-view="new"><span class="long">+ New</span><span class="short">+</span></button>
+    </nav>
+    <div class="bar filters" id="filters">
+      <button type="button" class="plain" id="filter-toggle" aria-expanded="false">Filter</button>
       <select id="product" aria-label="Product"><option value="">All products</option></select>
       <select id="type" aria-label="Type">
         <option value="">All types</option>
@@ -83,6 +128,7 @@
     <section id="list"></section>
     <section id="detail" hidden></section>
     <section id="kb" hidden></section>
+    <section id="clients" hidden></section>
     <form id="newform" class="card" hidden></form>
   </div>
 </main>
@@ -212,11 +258,15 @@
 
   function setView(v) { view = v; history.replaceState(null, "", location.pathname); render(); }
   function render() {
+    document.body.classList.remove("in-ticket");
+    $("filters").hidden = view === "new";
     for (const b of document.querySelectorAll(".tabs button")) b.classList.toggle("on", b.dataset.view === view);
     $("list").hidden = !(view === "mine" || view === "open" || view === "done"); $("detail").hidden = true;
-    $("kb").hidden = view !== "kb"; $("newform").hidden = view !== "new";
+    $("kb").hidden = view !== "kb"; $("newform").hidden = view !== "new"; $("clients").hidden = view !== "clients";
+    $("type").hidden = view === "clients" || view === "kb";
     if (view === "mine" || view === "open" || view === "done") loadList();
     if (view === "kb") loadKb();
+    if (view === "clients") clientsView();
     if (view === "new") newTicketForm();
   }
 
@@ -230,21 +280,119 @@
       $("list").replaceChildren(...tickets.map((t) => el("button", { class: `ticket ${t.sla_stage}`, onclick: () => openTicket(t.id) },
         el("div", { class: "top" },
           el("span", {}, el("span", { class: `pill ${t.priority}` }, t.priority), " ", t.number, " · ", t.product),
-          el("span", { class: `due ${t.sla_stage}` }, t.sla_stage === "met" ? `${t.status} ${when(t.resolved_at)}` : t.sla_stage === "paused" ? "waiting on client" : t.sla_stage === "breached" ? `breached ${when(t.sla_due)}` : t.sla_due ? `${t.sla_window === "response" ? "respond" : "fix"} by ${when(t.sla_due)}` : "")),
+          el("span", { class: `due ${t.sla_stage}` }, t.sla_stage === "met" ? `${t.status} ${when(t.resolved_at)}` : t.sla_stage === "paused" ? "waiting on client"
+            : t.sla_stage === "breached" ? [el("span", { class: "late" }, "Late"), ` was due ${when(t.sla_due)}`]
+            : t.sla_due ? `${t.sla_window === "response" ? "respond" : "fix"} by ${when(t.sla_due)}` : "")),
         el("div", { class: "title" }, t.title),
         el("div", { class: "small" }, [t.type, t.status.replaceAll("_", " "), t.organization || t.contact, t.assignee].filter(Boolean).join(" · ")))));
     } catch (e) { say(e.message, "err"); }
   }
 
   // ---------------------------------------------------------------- ticket detail
+  // One-tap action row on top (Take it · Reply to client · Waiting on client · Resolve), then two
+  // separate note boxes, never a switch: the client box emails the client and shows on their page; the
+  // internal box can't reach a client. Nothing changes which box you're typing in for you.
+  let carry = null;   // unsent text kept across the reload that follows a save
   async function openTicket(ref) {
     say("");
-    $("list").hidden = true; $("kb").hidden = true; $("newform").hidden = true; $("detail").hidden = false;
+    document.body.classList.add("in-ticket");
+    $("list").hidden = true; $("kb").hidden = true; $("newform").hidden = true; $("clients").hidden = true; $("detail").hidden = false;
     $("detail").replaceChildren(el("p", { class: "small" }, "Loading…"));
     let d;
-    try { d = await staff("get", /^DUL-/.test(ref) ? { number: ref } : { id: ref }); } catch (e) { return say(e.message, "err"); }
+    try { d = await staff("get", /^DUL-/.test(ref) ? { number: ref } : { id: ref }); }
+    catch (e) {
+      // Never strand the screen: a ticket that won't load still leaves a way back.
+      $("detail").replaceChildren(el("p", {}, el("button", { class: "plain", onclick: () => setView(view === "kb" || view === "new" ? "open" : view) }, "← Back")));
+      say(e.message, "err");
+      return false;
+    }
     const t = d.ticket;
     history.replaceState(null, "", "#" + t.number);
+    const done = t.status === "resolved" || t.status === "closed";
+    const who = t.contact || t.organization || "the client";
+    // What the buttons call them: "Pat" for Pat Lee, but "Dr. Kim" (never just "Dr.").
+    const words = (t.contact || "").trim().split(/\s+/).filter(Boolean);
+    const first = !words.length ? "the client" : /^(dr|mr|mrs|ms|miss|mx|prof)\.?$/i.test(words[0]) && words[1] ? `${words[0]} ${words.at(-1)}` : words[0];
+    const update = async (body, okText) => {
+      try {
+        await staff("update", { id: t.id, ...body });
+        // Keep any text typed but not sent, except what this save just sent.
+        carry = { id: t.id, note: "note" in body ? "" : note.value, reply: "reply" in body ? "" : reply.value, mode: replyMode };
+        if (await openTicket(t.id)) say(okText, "ok");
+        else say(`${okText} But the ticket didn't reload: go back and open it again.`, "err");
+        return true;
+      }
+      catch (e) { say(e.message, "err"); return false; }
+    };
+
+    // ---- client box: Reply to client / Waiting on client. Coloured, names the person, previews before sending.
+    const reply = el("textarea", { id: "f-reply", maxlength: "10000" });
+    const replyLabel = el("label", { for: "f-reply" });
+    const emailed = !!t.contact_email && t.contact_active !== false;
+    const replyTo = el("p", { class: "small" }, emailed ? `Emails ${who} · shows on their page`
+      : t.contact_email ? `Not emailed (${who} is no longer with this business): shows on their page only` : `No email on file for ${who}: shows on their page only`);
+    const preview = el("div", { class: "preview", hidden: true });
+    const replySend = el("button", { class: "primary", type: "button", id: "f-reply-send" });
+    const replyBox = el("div", { class: "box client-box", id: "client-box", hidden: true },
+      el("div", { class: "box-head" }, "✉️ ", el("b", {}, "Reply to client")), replyTo, replyLabel, reply, preview,
+      el("p", { class: "box-actions" }, replySend, " ", el("button", { class: "plain", type: "button", onclick: () => closeBoxes() }, "Cancel")));
+    let replyMode = "reply";
+    function openReply(mode) {
+      closeBoxes(); replyMode = mode; replyBox.hidden = false; preview.hidden = true; reply.hidden = false; replyLabel.hidden = false;
+      replyLabel.textContent = mode === "waiting" ? `What do you need from ${first}?` : `Your reply to ${first}`;
+      reply.placeholder = mode === "waiting" ? "e.g. Which hours should we use for Saturday?" : "Written for the client";
+      replySend.textContent = mode === "waiting" ? `Ask ${first} and wait` : `Send to ${first}`;
+      reply.focus();
+    }
+    // First press shows exactly what goes out; the second sends it. Edit goes back to the box.
+    replySend.addEventListener("click", async () => {
+      const text = reply.value.trim();
+      if (!text) return say(replyMode === "waiting" ? `Write what you need from ${first}.` : "Write the reply first.", "err");
+      if (preview.hidden) {
+        preview.replaceChildren(el("div", { class: "small" }, `${t.contact || "The client"} will get:`), el("div", { class: "body quote" }, text),
+          el("button", { class: "plain", type: "button", onclick: () => { preview.hidden = true; reply.hidden = false; replyLabel.hidden = false; replySend.textContent = replyMode === "waiting" ? `Ask ${first} and wait` : `Send to ${first}`; } }, "Edit"));
+        preview.hidden = false; reply.hidden = true; replyLabel.hidden = true; replySend.textContent = "Send";
+        // A double tap mustn't send before the preview has been seen.
+        replySend.disabled = true; setTimeout(() => { replySend.disabled = false; }, 700);
+        return;
+      }
+      replySend.disabled = true;
+      const ok = await update(replyMode === "waiting" ? { status: "waiting_on_client", reply: text } : { reply: text },
+        replyMode === "waiting" ? `Sent to ${first}. Clock paused until they answer.` : `Sent to ${first}.`);
+      if (!ok) replySend.disabled = false;
+    });
+
+    // ---- resolve box
+    const resolution = el("textarea", { id: "f-resolution", placeholder: "What was done, in words for the client" });
+    const resolveBox = el("div", { class: "box client-box", id: "resolve-box", hidden: true },
+      el("div", { class: "box-head" }, "✅ ", el("b", {}, "Resolve")),
+      el("label", { for: "f-resolution" }, emailed ? `Resolution: emailed to ${who} and shown on their page` : "Resolution: shown on their page"), resolution,
+      el("p", { class: "box-actions" }, el("button", { class: "primary", type: "button", id: "f-resolve", onclick: async (e) => {
+        if (!resolution.value.trim()) return say("Add a resolution note.", "err");
+        e.target.disabled = true;
+        if (!(await update({ status: "resolved", resolution_note: resolution.value.trim() }, "Resolved."))) e.target.disabled = false;
+      } }, "Resolve"), " ", el("button", { class: "plain", type: "button", onclick: () => closeBoxes() }, "Cancel")));
+    function closeBoxes() { replyBox.hidden = true; resolveBox.hidden = true; }
+
+    const mine = me && t.assignee_id === me.id;
+    const actions = el("div", { class: "actions", id: "actions" },
+      !mine ? el("button", { class: "act", type: "button", id: "a-take", onclick: (e) => { e.target.disabled = true;
+        update({ assignee_id: me.id, ...(t.status === "new" ? { status: "in_progress" } : {}) }, "It's yours.").then((ok) => { if (!ok) e.target.disabled = false; }); } }, "🙋 Take it") : null,
+      el("button", { class: "act", type: "button", id: "a-reply", onclick: () => openReply("reply") }, "✉️ Reply to client"),
+      !done && t.status !== "waiting_on_client" ? el("button", { class: "act", type: "button", id: "a-wait", onclick: () => openReply("waiting") }, "⏸ Waiting on client") : null,
+      !done ? el("button", { class: "act", type: "button", id: "a-resolve", onclick: () => { closeBoxes(); resolveBox.hidden = false; resolution.focus(); } }, "✅ Resolve") : null);
+
+    // ---- internal box: grey, locked, its own button. Nothing typed here can reach a client.
+    const note = el("textarea", { id: "f-note", placeholder: "Only Ben and Erin see this" });
+    const internalBox = el("div", { class: "box internal-box", id: "internal-box" },
+      el("div", { class: "box-head" }, "🔒 ", el("b", {}, "Internal note"), el("span", { class: "small" }, " · Only Ben and Erin see this")),
+      note, el("p", { class: "box-actions" }, el("button", { class: "plain", type: "button", id: "f-note-add", onclick: async (e) => {
+        if (!note.value.trim()) return say("Write the note first.", "err");
+        e.target.disabled = true;
+        if (!(await update({ note: note.value.trim() }, "Internal note added."))) e.target.disabled = false;
+      } }, "Add internal note")));
+
+    // ---- other changes: status, priority, owner, part of. Its Save never sends a note.
     const opt = (v, label, cur) => el("option", { value: v, selected: v === cur }, label);
     const status = el("select", { id: "f-status" }, ...["new", "in_progress", "waiting_on_client", "resolved", "closed"].map((s) => opt(s, s.replaceAll("_", " "), t.status)));
     const priority = el("select", { id: "f-priority" }, ...PRIORITIES.map((p) => opt(p, priorityLabel(p, t.product_slug), t.priority)));
@@ -259,27 +407,24 @@
       parent.append(...open_tickets.filter((x) => !skip.has(x.id) && (!t.organization_id || x.organization_id === t.organization_id))
         .map((x) => opt(x.id, `${x.number} · ${x.type} · ${x.title}`, t.parent_id)));
     }).catch(() => {});
-    const note = el("textarea", { id: "f-note", placeholder: "Add a note (optional)" });
-    const vis = el("select", { id: "f-vis" }, opt("internal", "Internal note", "internal"), opt("customer", "Client can see this", ""));
-    const resolution = el("textarea", { id: "f-resolution", placeholder: "What was done, in words for the client" });
-    const resWrap = el("div", { hidden: t.status !== "resolved" && status.value !== "resolved" },
-      el("label", { for: "f-resolution" }, "Resolution (required to resolve; emailed to the client and shown on their page)"), resolution);
+    const closing = el("textarea", { id: "f-closing", placeholder: "What was done, in words for the client" });
+    const closingWrap = el("div", { hidden: true }, el("label", { for: "f-closing" }, "Resolution (required; emailed to the client and shown on their page)"), closing);
     status.addEventListener("change", () => {
-      resWrap.hidden = !(status.value === "resolved" || (status.value === "closed" && t.status !== "resolved"));
-      if (status.value === "waiting_on_client") { vis.value = "customer"; note.placeholder = "Required: what do you need from the client? (emailed to them)"; }
-      else { vis.value = "internal"; note.placeholder = "Add a note (optional)"; }
+      closingWrap.hidden = !((status.value === "resolved" || status.value === "closed") && !done);
     });
-
     async function save() {
-      const body = { id: t.id };
-      if (status.value !== t.status) body.status = status.value;
+      const body = {};
+      if (status.value !== t.status) {
+        // Waiting on client always goes with a message to them: that's the button above, not this list.
+        if (status.value === "waiting_on_client") { openReply("waiting"); return say("Use the box above: say what you need from the client.", "err"); }
+        body.status = status.value;
+      }
       if (priority.value !== t.priority) body.priority = priority.value;
       if ((owner.value || null) !== (t.assignee_id || null)) body.assignee_id = owner.value || null;
       if ((parent.value || null) !== (t.parent_id || null)) body.parent_id = parent.value || null;
-      if (note.value.trim()) { body.note = note.value.trim(); body.visibility = vis.value; }
-      if ((status.value === "resolved" || status.value === "closed") && t.status !== "resolved" && t.status !== "closed") body.resolution_note = resolution.value.trim();
-      if (Object.keys(body).length === 1) return say("Nothing to save.");
-      try { await staff("update", body); await openTicket(t.id); say("Saved.", "ok"); } catch (e) { say(e.message, "err"); }
+      if ((status.value === "resolved" || status.value === "closed") && !done) body.resolution_note = closing.value.trim();
+      if (!Object.keys(body).length) return say("Nothing to save.");
+      await update(body, "Saved.");
     }
 
     const kbPick = el("select", {}, el("option", { value: "" }, "Link a KB article…"));
@@ -291,15 +436,24 @@
     });
 
     const isChange = t.type === "change";
+    const late = t.sla_stage === "breached";
     // replaceChildren would print a null as the word "null": drop the parts that don't apply.
     const parts = (...kids) => kids.filter((k) => k !== null && k !== undefined && k !== false);
     $("detail").replaceChildren(...parts(
       el("p", {}, el("button", { class: "plain", onclick: () => setView(view === "kb" || view === "new" ? "open" : view) }, "← Back")),
+      t.contact && t.contact_active === false ? el("p", { class: "warn", id: "gone-warning" }, `${t.contact} is marked as no longer with ${t.organization || "this business"}: the desk won't email them. Check who should hear about this.`) : null,
       el("h1", {}, t.number, " ", t.title),
-      el("p", { class: "small" }, [t.type, t.product, t.organization, t.contact, t.contact_email, t.contact_phone, t.service && `service: ${t.service}`,
-        t.request_type, t.parent_number && `part of ${t.parent_number}`, t.external_ref && `ref ${t.external_ref}`].filter(Boolean).join(" · ")),
-      el("p", { class: `due ${t.sla_stage}` }, t.sla_stage === "met" ? "Resolved." : t.sla_stage === "paused" ? "Clock paused: waiting on the client." :
-        `${t.sla_window === "response" ? "Respond" : "Resolve"} by ${when(t.sla_due)}${t.sla_stage === "breached" ? " (breached)" : t.sla_stage === "at_risk" ? " (at risk)" : ""}`),
+      el("p", { class: "small" }, [t.type, t.product, t.organization].filter(Boolean).join(" · "),
+        // Only people at a business are on the Clients screen (an app user with no business isn't).
+        t.contact_id && t.organization_id ? [" · ", el("button", { class: "linkish", type: "button", id: "contact-link", title: "Open their contact record",
+          onclick: () => openClients(t.contact_email || t.contact || t.organization || "", t.contact_id) }, t.contact || "contact")]
+          : t.contact ? ` · ${t.contact}` : null,
+        [t.contact_email, t.contact_phone, t.service && `service: ${t.service}`,
+        t.request_type, t.parent_number && `part of ${t.parent_number}`, t.external_ref && `ref ${t.external_ref}`].filter(Boolean).map((x) => ` · ${x}`).join("")),
+      el("p", { class: `due ${t.sla_stage}` }, late ? el("span", { class: "late" }, "Late") : null, late ? " " : null,
+        t.sla_stage === "met" ? "Resolved." : t.sla_stage === "paused" ? "Clock paused: waiting on the client." :
+        `${t.sla_window === "response" ? "Respond" : "Resolve"} by ${when(t.sla_due)}${t.sla_stage === "at_risk" ? " (due soon)" : ""}`),
+      actions, replyBox, resolveBox,
       t.description ? el("div", { class: "card body" }, t.description, el("div", {}, copyButton(t.description))) : null,
       t.resolution_note ? el("div", { class: "card body" }, el("b", {}, "Resolution: "), t.resolution_note, el("div", {}, copyButton(t.resolution_note))) : null,
       isChange ? el("div", { class: "card" },
@@ -315,24 +469,36 @@
         ...children.map((c) => el("button", { class: "ticket", onclick: () => openTicket(c.id) },
           el("div", { class: "top" }, el("span", {}, el("span", { class: `pill ${c.priority}` }, c.priority), " ", c.number, " · ", c.type), el("span", {}, c.status.replaceAll("_", " "))),
           el("div", { class: "title" }, c.title)))) : null,
-      el("div", { class: "row" },
-        el("div", {}, el("label", { for: "f-status" }, "Status"), status),
-        el("div", {}, el("label", { for: "f-priority" }, "Priority"), priority)),
-      priorityHelp(t.product_slug),
-      el("label", { for: "f-owner" }, "Owner"), owner,
-      el("label", { for: "f-parent" }, "Part of (problem or incident)"), parent,
-      el("label", { for: "f-note" }, "Note"), note, vis, resWrap,
-      el("p", {}, el("button", { class: "primary", onclick: save }, "Save")),
+      internalBox,
+      el("div", { class: "card", id: "other" },
+        el("h2", {}, "Other changes"),
+        el("div", { class: "row" },
+          el("div", {}, el("label", { for: "f-status" }, "Status"), status),
+          el("div", {}, el("label", { for: "f-priority" }, "Priority"), priority)),
+        priorityHelp(t.product_slug),
+        closingWrap,
+        el("label", { for: "f-owner" }, "Owner"), owner,
+        el("label", { for: "f-parent" }, "Part of (problem or incident)"), parent,
+        el("p", {}, el("button", { class: "primary", id: "f-save", onclick: save }, "Save"))),
       el("div", { class: "bar" }, kbPick,
-        t.status === "resolved" || t.status === "closed" ? el("button", { class: "plain", onclick: () => kbFromTicket(t) }, "Save as KB article (draft)") : null),
+        done ? el("button", { class: "plain", onclick: () => kbFromTicket(t) }, "Save as KB article (draft)") : null),
       d.kb.length ? el("p", { class: "small" }, "KB: ", d.kb.map((k) => k.title).join(", ")) : null,
       el("h2", {}, "History"),
-      el("ul", { class: "events" }, ...d.events.slice().reverse().map((e) => el("li", { class: e.visibility === "customer" ? "customer" : "" },
-        el("div", { class: "meta" }, when(e.at), " · ", e.who.startsWith("staff:") ? "staff" : e.who, " · ", e.kind.replaceAll("_", " "),
-          e.visibility === "customer" ? " · client can see" : ""),
-        e.body ? el("div", { class: "body" }, e.body, " ", copyButton(e.body)) : null,
-        Object.keys(e.data || {}).length ? el("div", { class: "meta" }, Object.entries(e.data).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · ")) : null))),
+      el("ul", { class: "events" }, ...d.events.slice().reverse().map((e) => {
+        const toClient = e.visibility === "customer";
+        return el("li", { class: toClient ? "customer" : e.kind === "note" ? "internal" : "" },
+          el("div", { class: "meta" }, e.kind === "note" ? el("span", { class: toClient ? "tag sent" : "tag internal" }, toClient ? "Sent to client" : "🔒 Internal") : null,
+            e.kind === "note" ? " " : null, when(e.at), " · ", e.who.startsWith("staff:") ? "staff" : e.who, e.kind === "note" ? "" : ` · ${e.kind.replaceAll("_", " ")}`),
+          e.body ? el("div", { class: "body" }, e.body, " ", copyButton(e.body)) : null,
+          Object.keys(e.data || {}).length ? el("div", { class: "meta" }, Object.entries(e.data).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · ")) : null);
+      })),
     ));
+    if (carry && carry.id === t.id) {
+      note.value = carry.note;
+      if (carry.reply) { openReply(carry.mode === "waiting" && t.status !== "waiting_on_client" && !done ? "waiting" : "reply"); reply.value = carry.reply; }
+    }
+    carry = null;
+    return true;
   }
 
   async function kbFromTicket(t) {
@@ -343,6 +509,107 @@
         audience: "internal", status: "draft", product: t.product_slug, source_ticket_id: t.id });
       await openTicket(t.id); say("Saved as a draft KB article.", "ok");
     } catch (e) { say(e.message, "err"); }
+  }
+
+  // ---------------------------------------------------------------- clients (businesses and their people)
+  // Find a business or a person; fix a contact's details; "No longer with this business"; and the
+  // business's private link: copy it, email it to one of their people, or issue a new one.
+  let clientFocus = null;   // a contact to open straight away (from a ticket's contact name)
+  let clientQuery = null;   // a search to start with
+  function openClients(q, contactId) { clientFocus = contactId || null; clientQuery = q ?? null; view = "clients"; history.replaceState(null, "", location.pathname); render(); }
+  let clientTimer = null, clientSeq = 0;
+  function clientsView() {
+    if (!$("c-q")) {
+      const q = el("input", { id: "c-q", type: "search", placeholder: "Search a business, person, phone or email", autocomplete: "off" });
+      q.addEventListener("input", () => { clearTimeout(clientTimer); clientTimer = setTimeout(loadClients, 300); });
+      $("clients").replaceChildren(el("h1", {}, "Clients"), q, el("div", { id: "c-list" }));
+    }
+    if (clientQuery !== null) { $("c-q").value = clientQuery; clientQuery = null; }
+    loadClients();
+  }
+  async function loadClients() {
+    const list = $("c-list");
+    list.replaceChildren(el("p", { class: "small" }, "Loading…"));
+    let clients;
+    const n = ++clientSeq;   // typing fast: only the latest search's answer is shown
+    try { ({ clients } = await staff("clients", { q: $("c-q").value.trim(), product: $("product").value || null })); }
+    catch (e) { if (n === clientSeq) { list.replaceChildren(el("p", {}, "Couldn't load clients.")); say(e.message, "err"); } return; }
+    if (n !== clientSeq) return;
+    const focus = clientFocus; clientFocus = null;   // used once, found or not
+    if (!clients.length) return list.replaceChildren(el("p", {}, $("c-q").value.trim() ? "No business or person matches that." : "No clients yet."));
+    list.replaceChildren(...clients.map(clientCard));
+    if (focus) {
+      const row = document.querySelector(`[data-contact="${CSS.escape(focus)}"]`);
+      if (row) { row.querySelector("button.edit")?.click(); row.scrollIntoView({ block: "center" }); }
+    }
+  }
+  function clientCard(c) {
+    const people = c.contacts;
+    const emailable = people.filter((p) => p.active && p.email);
+    const linkText = el("code", { class: "link" }, c.link);
+    const linkMsg = el("p", { class: "small" });
+    const pick = el("select", { "aria-label": "Who to email the link to" }, ...emailable.map((p) => el("option", { value: p.id }, `${p.name || p.email} · ${p.email}`)));
+    const emailRow = el("div", { class: "bar", hidden: true }, pick, el("button", { class: "primary", type: "button", onclick: async (e) => {
+      e.target.disabled = true;
+      try { const r = await staff("client_email_link", { id: c.id, contact_id: pick.value }); linkMsg.textContent = `Link emailed to ${r.to}.`; emailRow.hidden = true; }
+      catch (err) { say(err.message, "err"); }
+      e.target.disabled = false;
+    } }, "Send link"));
+    let link = c.link;
+    const card = el("div", { class: "card client", "data-client": c.id },
+      el("div", { class: "client-head" }, el("h2", {}, c.name), el("span", { class: "small" }, c.product,
+        " · ", c.open_count ? `${c.open_count} open request${c.open_count === 1 ? "" : "s"}` : "no open requests", c.active ? "" : " · switched off")),
+      el("div", { class: "linkbox" }, el("div", { class: "small" }, "🔗 Their private link"), linkText,
+        el("div", { class: "bar" },
+          el("button", { class: "plain", type: "button", onclick: async () => {
+            try { await navigator.clipboard.writeText(link); linkMsg.textContent = "Link copied."; } catch { say("Couldn't copy: select the link and copy it instead.", "err"); } } }, "Copy link"),
+          emailable.length && c.active ? el("button", { class: "plain", type: "button", onclick: () => { emailRow.hidden = !emailRow.hidden; } }, "Email link…") : null,
+          el("button", { class: "plain", type: "button", onclick: async (e) => {
+            if (!confirm(`Issue a new link for ${c.name}?\n\nThe old link stops working straight away. Send them the new one.`)) return;
+            e.target.disabled = true;   // one at a time, so the link shown is always the one that works
+            try { const r = await staff("client_new_link", { id: c.id }); link = r.link; linkText.textContent = r.link; linkMsg.textContent = "New link issued. The old one no longer works."; }
+            catch (err) { say(err.message, "err"); }
+            e.target.disabled = false;
+          } }, "Issue new link")),
+        emailRow, linkMsg),
+      el("h3", {}, "People"),
+      el("div", { class: "people" }, ...people.map((p) => contactRow(c, p)),
+        people.length ? null : el("p", { class: "small" }, "No one on file yet.")),
+      el("p", {}, el("button", { class: "plain", type: "button", onclick: (e) => { e.target.replaceWith(contactForm(c, null)); } }, "+ Add a person")));
+    return card;
+  }
+  // US numbers read as (775) 555-0100; anything else as stored.
+  const fmtPhone = (e164) => { const m = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(e164 || ""); return m ? `(${m[1]}) ${m[2]}-${m[3]}` : e164; };
+  function contactRow(c, p) {
+    const row = el("div", { class: `person${p.active ? "" : " gone"}`, "data-contact": p.id },
+      el("div", {}, el("b", {}, p.name || "(no name)"), p.active ? null : el("span", { class: "tag internal" }, "No longer with this business")),
+      el("div", { class: "small" }, [p.email, fmtPhone(p.phone)].filter(Boolean).join(" · ") || "No email or phone"),
+      p.note ? el("div", { class: "small note" }, p.note) : null,
+      el("button", { class: "plain edit", type: "button", onclick: () => row.replaceWith(contactForm(c, p)) }, "Edit"));
+    return row;
+  }
+  function contactForm(c, p) {
+    const f = (id, label, v, type = "text") => [el("label", { for: id }, label), el("input", { id, type, value: v || "" })];
+    const key = p ? p.id : `new-${c.id}`;   // unique per card: two open Add forms never share fields
+    const box = el("div", { class: "person editing", "data-contact": key },
+      ...f(`cn-${key}`, "Name", p?.name), ...f(`ce-${key}`, "Email", p?.email, "email"), ...f(`cp-${key}`, "Phone (any format)", fmtPhone(p?.phone), "tel"),
+      el("label", { for: `cnote-${key}` }, "Note (Ben and Erin only)"), el("input", { id: `cnote-${key}`, value: p?.note || "", placeholder: "e.g. office manager, prefers text", maxlength: "500" }),
+      el("p", { class: "bar" },
+        el("button", { class: "primary", type: "button", onclick: async (e) => {
+          e.target.disabled = true;
+          try {
+            await staff("contact_save", { ...(p ? { id: p.id } : { organization_id: c.id }), name: $(`cn-${key}`).value, email: $(`ce-${key}`).value,
+              phone: $(`cp-${key}`).value, note: $(`cnote-${key}`).value });
+            say(p ? "Saved." : "Added.", "ok"); loadClients();
+          } catch (err) { say(err.message, "err"); e.target.disabled = false; }
+        } }, p ? "Save" : "Add"),
+        el("button", { class: "plain", type: "button", onclick: () => loadClients() }, "Cancel"),
+        p ? el("button", { class: "plain", type: "button", onclick: async () => {
+          if (p.active && !confirm(`Mark ${p.name || "this person"} as no longer with ${c.name}?\n\nThe phone line stops recognising them and the desk stops emailing them. They stay on past tickets.`)) return;
+          try { await staff("contact_active", { id: p.id, active: !p.active }); say(p.active ? "Marked as no longer with this business." : "Back with this business.", "ok"); loadClients(); }
+          catch (err) { say(err.message, "err"); }
+        } }, p.active ? "No longer with this business" : "Back with this business") : null));
+    return box;
   }
 
   // ---------------------------------------------------------------- knowledge base
@@ -467,7 +734,7 @@
       if (type.value === "change") { body.risk = risk.value; body.rollback_plan = rollback.value || null; if (scheduled.value) body.scheduled_for = new Date(scheduled.value).toISOString(); }
       try {
         const j = await call("desk-intake", body);
-        await openTicket(j.ticket.id);
+        if (!(await openTicket(j.ticket.id))) return say(`${j.created ? "Created" : "Already created"} ${j.ticket.number}, but it didn't open: find it in All open.`, "err");
         say(`${j.created ? "Created" : "Already created"} ${j.ticket.number}.`, "ok");
       } catch (e) { say(e.message, "err"); }
     };
@@ -482,6 +749,10 @@
   });
   $("signout").addEventListener("click", signOut);
   for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => setView(b.dataset.view));
+  $("filter-toggle").addEventListener("click", () => {
+    const open = $("filters").classList.toggle("open");
+    $("filter-toggle").setAttribute("aria-expanded", String(open));
+  });
   $("product").addEventListener("change", render);
   $("type").addEventListener("change", render);
   window.addEventListener("hashchange", show);

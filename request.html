@@ -25,6 +25,30 @@
   .req .note { border-left: 3px solid var(--accent); padding-left: 10px; margin: 6px 0; white-space: pre-wrap; word-break: break-word; }
   .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
   #msg.err { color: #b42318; }
+  /* Client home: two large doors, then their requests. */
+  .doors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0 8px; }
+  @media (max-width: 560px) { .doors { grid-template-columns: 1fr; } }
+  .door { font: inherit; text-align: left; border: 2px solid var(--line); border-radius: 14px; background: #fff; padding: 18px; cursor: pointer; }
+  .door b { display: block; font-size: 20px; margin-bottom: 4px; }
+  .door.problem { border-color: #c92a2a; } .door.change { border-color: var(--accent); }
+  button.linkish { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+  .back { margin: 8px 0; }
+  /* Report a problem */
+  .big label { display: block; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 8px 0; font-size: 17px; cursor: pointer; }
+  .big label:has(input:checked) { border-color: var(--accent); background: #f3f5ff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips label { border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-weight: 400; }
+  .chips label:has(input:checked) { border-color: var(--accent); background: #f3f5ff; }
+  .chips input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .callnow { background: #fff0f0; border: 2px solid #c92a2a; border-radius: 10px; padding: 12px 14px; font-weight: 600; margin: 10px 0; }
+  .callnow a { color: #c92a2a; font-size: 20px; white-space: nowrap; }
+  .big label { font-weight: 400; }
+  .fielderr { color: #b42318; font-size: 15px; margin: 4px 0 0; }
+  .invalid { border-color: #b42318 !important; }
+  .confirm { background: #e7f5ec; border-radius: 12px; padding: 18px; margin: 16px 0; }
+  .confirm .num { font-size: 28px; font-weight: 700; display: block; margin: 4px 0; }
+  .turn { font-size: 14px; font-weight: 600; border-radius: 999px; padding: 1px 10px; background: #e7f5ec; color: #1e6b3a; }
+  .turn.you { background: #fff4e6; color: #8a4b12; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -36,11 +60,53 @@
   <p id="loading">Loading…</p>
   <p id="fail" class="status off" hidden></p>
   <div id="app" hidden>
-    <h1>Get help</h1>
+    <h1 id="title">Get help</h1>
     <p class="lede" id="who"></p>
     <p id="notice" class="notice" hidden></p>
 
-    <form id="form" class="card" novalidate>
+    <!-- Client home: two doors. The private link opens here; ...&go=problem opens a door directly. -->
+    <div id="home">
+      <div class="doors">
+        <button type="button" class="door problem" id="door-problem"><b>Report a problem</b>Something isn't working</button>
+        <button type="button" class="door change" id="door-change"><b>Request a change</b>Something you'd like changed</button>
+      </div>
+      <p class="hint">Or <button type="button" class="linkish" id="door-question">ask a question</button>.</p>
+    </div>
+
+    <!-- Report a problem: urgency first. -->
+    <form id="problem" class="card" novalidate hidden>
+      <p class="back"><button type="button" class="linkish" data-home>← Back</button></p>
+      <h2>Report a problem</h2>
+      <fieldset class="big" id="p-impact" style="border:0;padding:0;margin:0"><legend class="q" style="font-weight:600">Is it down right now?</legend></fieldset>
+      <p class="fielderr" id="e-impact" hidden></p>
+      <div class="callnow" id="callnow" hidden>Call us now on <a href="tel:+17754069935">(775) 406-9935</a>.<br>Or send this and we'll text Ben straight away.</div>
+      <label class="q" for="p-desc">What's happening?</label>
+      <textarea id="p-desc" maxlength="5000" placeholder="In your own words"></textarea>
+      <p class="fielderr" id="e-desc" hidden></p>
+      <label class="q">When did it start? <span class="hint">(optional)</span></label>
+      <div class="chips" id="p-started">
+        <label><input type="radio" name="started" value="just_now">Just now</label>
+        <label><input type="radio" name="started" value="today">Today</label>
+        <label><input type="radio" name="started" value="a_while">A while ago</label>
+      </div>
+      <p class="hint" id="notyou" hidden>Filled in from your last request on this device. <button type="button" class="linkish" id="notyou-clear">Not you? Clear</button></p>
+      <label class="q" for="p-name">Your name</label>
+      <input type="text" id="p-name" autocomplete="name" maxlength="120">
+      <p class="fielderr" id="e-name" hidden></p>
+      <label class="q" for="p-phone">Best phone number</label>
+      <input type="tel" id="p-phone" autocomplete="tel" maxlength="40">
+      <label class="q" for="p-email">Email</label>
+      <input type="email" id="p-email" autocomplete="email" maxlength="254">
+      <p class="hint">A phone number or an email, so we can get back to you.</p>
+      <p class="fielderr" id="e-reach" hidden></p>
+      <div class="hp" aria-hidden="true"><label for="p-website">Website</label><input type="text" id="p-website" tabindex="-1" autocomplete="off"></div>
+      <p><button type="submit" class="primary" id="p-send">Send</button></p>
+      <p id="p-msg" role="status"></p>
+    </form>
+    <div id="p-done" class="confirm" hidden></div>
+
+    <form id="form" class="card" novalidate hidden>
+      <p class="back"><button type="button" class="linkish" data-home>← Back</button></p>
       <label class="q">What's this about?</label>
       <div class="choices" id="about"></div>
 
@@ -75,7 +141,7 @@
       <p id="msg" role="status"></p>
     </form>
     <div id="done" class="status on" hidden></div>
-    <p><button type="button" class="primary" id="again" hidden>Send another request</button></p>
+    <p><button type="button" class="primary" id="again" hidden>Back to start</button></p>
 
     <h2>Your requests</h2>
     <div id="reqs"><p class="hint">None yet.</p></div>
@@ -99,7 +165,9 @@
     return n;
   }
   const day = (iso) => new Date(iso).toLocaleDateString([], { month: "short", day: "numeric" });
-  let pageId = crypto.randomUUID();   // one per page load: a double-tapped Send makes one request
+  // One request id per form per page load: a double-tapped Send, or going Back and sending the same
+  // form again, makes one request; the two forms never share one.
+  const ids = { problem: crypto.randomUUID(), form: crypto.randomUUID() };
 
   function fail(text) { $("loading").hidden = true; $("fail").textContent = text; $("fail").hidden = false; }
 
@@ -112,7 +180,9 @@
   function showRequests(list) {
     if (!list.length) return $("reqs").replaceChildren(el("p", { class: "hint" }, "None yet."));
     $("reqs").replaceChildren(...list.map((t) => el("div", { class: "req" },
-      el("div", { class: "top" }, el("b", {}, t.number, " ", t.title), el("span", { class: "hint" }, t.status_words, " · ", day(t.created_at))),
+      el("div", { class: "top" }, el("b", {}, t.number, " ", t.title),
+        el("span", {}, el("span", { class: t.status === "waiting_on_client" ? "turn you" : "turn" }, t.status === "waiting_on_client" ? "We need something from you"
+          : t.status === "resolved" || t.status === "closed" ? t.status_words : "We're on it"), " ", el("span", { class: "hint" }, day(t.created_at)))),
       ...(t.notes || []).map((n) => el("div", { class: "note" }, n.note, el("div", { class: "hint" }, day(n.at)))))));
   }
 
@@ -121,6 +191,21 @@
     const { status, j } = await post("desk-portal");
     if (!j.ok) return fail(status === 401 ? "This link isn't valid any more. Ask Dragon Unicorn Labs for a new one." : j.error);
     $("who").textContent = `${j.business} · ${j.product}`;
+    $("title").textContent = `Support for ${j.business}`;
+    questions = j.questions;
+    $("p-impact").append(...j.questions.impact.map((a) => el("label", {}, el("input", { type: "radio", name: "p-impact", value: a.value }), " ", a.label)));
+    for (const r of document.querySelectorAll("input[name=p-impact]")) r.addEventListener("change", () => { $("callnow").hidden = !(r.checked && r.value === "down"); });
+    // Name, phone and email from this device's last request for THIS business (kept under a hash of
+    // the link, never the link itself), so they needn't be typed again. "Not you?" clears them.
+    try {
+      const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+      SAVED = "dul_request_contact_" + Array.from(new Uint8Array(h).slice(0, 8), (x) => x.toString(16).padStart(2, "0")).join("");
+      const me = JSON.parse(localStorage.getItem(SAVED) || "null");
+      if (me) {
+        $("p-name").value = me.name || ""; $("p-phone").value = me.phone || ""; $("p-email").value = me.email || "";
+        $("notyou").hidden = false;
+      }
+    } catch {}
     if (j.notice) { $("notice").textContent = j.notice; $("notice").hidden = false; }
     $("about").replaceChildren(...j.questions.about.map((a) => el("label", {}, el("input", { type: "radio", name: "about", value: a.value }), a.label)));
     $("impact").replaceChildren(...j.questions.impact.map((a) => el("label", {}, el("input", { type: "radio", name: "impact", value: a.value }), a.label)));
@@ -131,7 +216,93 @@
     });
     showRequests(j.tickets);
     $("loading").hidden = true; $("app").hidden = false;
+    const go = new URLSearchParams(location.hash.slice(1)).get("go");
+    if (go === "problem") showProblem(); else if (go === "change" || go === "question") showForm(go); else showHome();
   }
+
+  // ---------------------------------------------------------------- views
+  let questions = null;
+  let SAVED = null;
+  function only(id) {
+    for (const v of ["home", "problem", "form", "p-done", "done"]) $(v).hidden = v !== id;
+    $("again").hidden = id !== "p-done" && id !== "done";
+  }
+  // After a send that may or may not have arrived, a changed answer is a new request (new id);
+  // pressing Send again unchanged is the same request (same id), so it's never made twice.
+  const failed = { problem: false, form: false };
+  for (const f of ["problem", "form"]) for (const ev of ["input", "change"]) $(f).addEventListener(ev, () => { if (failed[f]) { ids[f] = crypto.randomUUID(); failed[f] = false; } });
+  function showHome() { only("home"); }
+  function showProblem() { only("problem"); $("p-impact").querySelector("input")?.focus(); }
+  function showForm(about) {
+    only("form");
+    const r = document.querySelector(`input[name=about][value=${about}]`);
+    if (r) { r.checked = true; r.dispatchEvent(new Event("change")); }
+  }
+  $("door-problem").addEventListener("click", showProblem);
+  $("notyou-clear").addEventListener("click", () => {
+    for (const id of ["p-name", "p-phone", "p-email"]) $(id).value = "";
+    try { if (SAVED) localStorage.removeItem(SAVED); } catch {}
+    $("notyou").hidden = true; $("p-name").focus();
+  });
+  $("door-change").addEventListener("click", () => showForm("change"));
+  $("door-question").addEventListener("click", () => showForm("question"));
+  for (const b of document.querySelectorAll("[data-home]")) b.addEventListener("click", showHome);
+
+  // When they'll hear back, in plain words, from the desk's own due time.
+  function replyWords(iso) {
+    const d = new Date(iso), now = new Date();
+    const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    const dayDiff = Math.round((new Date(d.toDateString()) - new Date(now.toDateString())) / 864e5);
+    const dayWord = dayDiff === 0 ? "today" : dayDiff === 1 ? "tomorrow" : d.toLocaleDateString([], { weekday: "long" });
+    return `We'll get back to you by ${time} ${dayWord}.`;
+  }
+
+  // ---------------------------------------------------------------- Report a problem
+  function fieldErr(id, input, text) {
+    $(id).textContent = text || ""; $(id).hidden = !text;
+    for (const i of [].concat(input)) i.classList.toggle("invalid", !!text);
+    return text ? $(id) : null;
+  }
+  $("problem").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const impact = document.querySelector("input[name=p-impact]:checked")?.value;
+    const started = document.querySelector("input[name=started]:checked")?.value;
+    const name = $("p-name").value.trim(), phone = $("p-phone").value.trim(), email = $("p-email").value.trim();
+    const errs = [
+      fieldErr("e-impact", [], impact ? "" : "Choose one: is it down right now?"),
+      fieldErr("e-desc", $("p-desc"), $("p-desc").value.trim() ? "" : "Tell us what's happening."),
+      fieldErr("e-name", $("p-name"), name ? "" : "Add your name."),
+      fieldErr("e-reach", [$("p-phone"), $("p-email")], !phone && !email ? "Add a phone number or an email."
+        : email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Check your email address."
+        : phone && phone.replace(/\D/g, "").length < 10 ? "Check your phone number, with the area code." : ""),
+    ].filter(Boolean);
+    if (errs.length) { errs[0].scrollIntoView({ block: "center" }); $("p-msg").textContent = ""; return; }
+    const body = { source: "client_form", about: "not_working", impact, description: $("p-desc").value, idempotency_key: ids.problem,
+      contact: { name, phone: phone || null, email: email || null }, website: $("p-website").value };
+    if (started) body.started = started;
+    $("p-send").disabled = true; $("p-msg").textContent = "Sending…"; $("p-msg").className = "";
+    try {
+      let res;
+      try { res = await post("desk-intake", body); }
+      catch { throw new Error(impact === "down" ? "We couldn't reach Dragon Unicorn Labs. Please call (775) 406-9935." : "We couldn't reach Dragon Unicorn Labs. Check your connection and press Send again."); }
+      const { status, j } = res;
+      if (!j.ok) throw new Error(status === 429 ? "Too many requests just now. Please wait a few minutes and press Send again."
+        : status === 400 ? "Something in the form needs another look: check your answers, email and phone, then press Send again."
+        : status === 401 ? "This link isn't valid any more. Ask Dragon Unicorn Labs for a new one."
+        : impact === "down" ? "That didn't go through. Please call (775) 406-9935." : "That didn't go through. Please press Send again in a minute.");
+      try { if (SAVED) localStorage.setItem(SAVED, JSON.stringify({ name, phone, email })); } catch {}
+      const t = j.ticket || {};
+      $("p-done").replaceChildren(el("div", {}, "Thanks, we've got it. Your request number is"), el("span", { class: "num" }, t.number || ""),
+        t.reply_by ? el("p", {}, replyWords(t.reply_by)) : el("p", {}, "We'll be in touch."),
+        impact === "down" && j.created ? el("p", {}, "We're texting Ben now. If you need us sooner, call ", el("a", { href: "tel:+17754069935" }, "(775) 406-9935"), ".") : null);
+      only("p-done");
+      const again = await post("desk-portal");
+      if (again.j.ok) showRequests(again.j.tickets);
+    } catch (err) {
+      failed.problem = true;
+      $("p-msg").textContent = err.message; $("p-msg").className = "err";
+    } finally { $("p-send").disabled = false; }
+  });
 
   $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -148,7 +319,7 @@
     if (problems.length) { $("msg").textContent = problems.join(" "); $("msg").className = "err"; return; }
 
     const body = {
-      source: "client_form", about, description: $("desc").value, idempotency_key: pageId,
+      source: "client_form", about, description: $("desc").value, idempotency_key: ids.form,
       contact: { name: $("name").value, phone: $("phone").value || null, email: $("email").value || null },
       website: $("website").value,
     };
@@ -169,19 +340,21 @@
           : status === 401 ? "This link isn't valid any more. Ask Dragon Unicorn Labs for a new one."
           : "That didn't go through. Please press Send again in a minute.");
       }
-      $("form").hidden = true;
       $("done").textContent = j.ticket ? `Thanks, we've got it. Your request number is ${j.ticket.number}. We'll be in touch.` : "Thanks, we've got it.";
-      $("done").hidden = false;
-      $("again").hidden = false;
+      only("done");
       const again = await post("desk-portal");
       if (again.j.ok) showRequests(again.j.tickets);
     } catch (err) {
+      failed.form = true;
       $("msg").textContent = err.message; $("msg").className = "err";
     } finally { $("send").disabled = false; }
   });
 
   // A fresh form (and a fresh request id) for the next request.
-  $("again").addEventListener("click", () => location.reload());
+  $("again").addEventListener("click", () => {
+    const h = new URLSearchParams(location.hash.slice(1)); h.delete("go");
+    history.replaceState(null, "", "#" + h.toString()); location.reload();
+  });
   load().catch(() => fail("Something went wrong. Try again in a minute."));
 })();
 </script>
