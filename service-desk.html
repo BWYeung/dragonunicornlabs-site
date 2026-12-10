@@ -6,92 +6,119 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Service Desk | Dragon Unicorn Labs</title>
-<link rel="stylesheet" href="style.css?v=20261210">
+<script>try{var t=localStorage.getItem('dul-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="tokens.css?v=20261211">
+<link rel="stylesheet" href="desk.css?v=20261211">
 <style>
-  /* Ben's and Erin's desk. Phone-first: one column, big tap targets. */
-  main { max-width: 820px; }
-  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 16px; }
-  .tabs button, .bar select, button.plain, button.primary { font: inherit; font-size: 15px; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
-  .tabs button { border: 1px solid var(--line); background: #fff; }
-  .tabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
-  button.primary { background: var(--accent); color: #fff; border: 0; font-weight: 600; }
-  button.plain { background: #fff; border: 1px solid var(--line); }
-  select, input, textarea { font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; width: 100%; background: #fff; }
+  /* Ben's and Erin's desk. Phone-first: one column, big tap targets. Colours are tokens (desk.css). */
+  .bar { display: flex; flex-wrap: wrap; gap: var(--dul-space-2); align-items: center; margin: var(--dul-space-2) 0 var(--dul-space-3); }
   .bar select { width: auto; }
-  textarea { min-height: 90px; }
-  label { display: block; font-weight: 600; margin: 12px 0 4px; font-size: 15px; }
+  .tabs button { font: 600 0.9375rem/1.2 var(--dul-font); border-radius: var(--dul-radius); padding: 10px 14px; border: 1px solid var(--dul-line); background: var(--dul-bg); color: var(--dul-text-muted); }
+  .tabs button.on { background: var(--dul-action-soft); color: var(--dul-action); border-color: var(--dul-action); }
+  textarea { min-height: 96px; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; font-size: 0.9375rem; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } header, main { padding: 0 14px; } }
-  .ticket { display: block; width: 100%; text-align: left; border: 1px solid var(--line); border-left: 6px solid var(--line); border-radius: 8px;
-            padding: 10px 12px; margin: 8px 0; background: #fff; font: inherit; cursor: pointer; }
-  /* Late is the loudest thing on the screen (strong red and a "Late" label); due soon is amber;
-     grey is kept for "waiting on client" only, so nothing late ever looks finished. */
-  .ticket.at_risk { border-left-color: #e8590c; }
-  .ticket.breached { border-left-color: #c92a2a; background: #fff5f5; border-color: #f1aeb5; }
-  .ticket.paused { background: #f6f6f6; }
-  .late { display: inline-block; background: #c92a2a; color: #fff; border-radius: 4px; padding: 0 6px; font-weight: 700; font-size: 13px; letter-spacing: .02em; }
-  .ticket .top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--muted); }
-  .ticket .title { font-weight: 600; margin: 2px 0; }
-  .pill { display: inline-block; border-radius: 999px; padding: 0 8px; font-size: 13px; font-weight: 600; background: var(--line); }
-  .pill.P1 { background: #c92a2a; color: #fff; } .pill.P2 { background: #f08c00; color: #fff; }
-  .due.at_risk { color: #c2410c; font-weight: 600; } .due.breached { color: #c92a2a; font-weight: 700; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+
+  /* List cards: two lines. Badge and title; then business · due time in words. Late is the loudest
+     thing on the screen (alert colour and a solid "Late" label); due soon gets the flame edge; a
+     ticket waiting on the client is calm, so nothing late ever looks finished. */
+  .ticket { display: block; width: 100%; text-align: left; color: var(--dul-text); border: 1px solid var(--dul-line); border-left: 6px solid var(--dul-line);
+            border-radius: var(--dul-radius); padding: 12px 14px; margin: var(--dul-space-2) 0; background: var(--dul-surface); font: inherit; }
+  .ticket:hover { border-color: var(--dul-action); }
+  .ticket.at_risk { border-left-color: var(--dul-flame-fill); }
+  .ticket.breached { border-color: var(--dul-alert); border-left-color: var(--dul-alert); }
+  .ticket.paused { background: var(--dul-bg); border-style: dashed; border-left-style: solid; }
+  .ticket .title { font-weight: 600; display: flex; gap: var(--dul-space-2); align-items: baseline; }
+  .ticket .title span.t { overflow-wrap: anywhere; }
+  .ticket .sub { color: var(--dul-text-muted); font-size: var(--dul-size-small); margin-top: 2px; }
+  .ticket .top { display: flex; justify-content: space-between; gap: var(--dul-space-2); flex-wrap: wrap; }
+  .ticket .top > span:last-child { color: var(--dul-text-muted); font-size: var(--dul-size-small); }
+  .client-box .small { color: var(--dul-text); }
+  .late { display: inline-block; background: var(--dul-alert); color: var(--dul-bg); border-radius: var(--dul-radius-pill); padding: 0 8px; font-weight: 700; font-size: var(--dul-size-small); }
+  .pill.P1 { color: var(--dul-alert); border-color: var(--dul-alert); }
+  .pill.P2 { background: var(--dul-flame-soft); color: var(--dul-text); border-color: var(--dul-flame-fill); }
+  .pill.P3 { background: var(--dul-action-soft); color: var(--dul-action); border-color: var(--dul-action); }
+  .due.at_risk { color: var(--dul-text); font-weight: 600; text-decoration: underline 2px var(--dul-flame-fill); text-underline-offset: 4px; }
+  .due.breached { color: var(--dul-alert); font-weight: 700; }
+
+  /* History: client replies have an action edge and "Sent to client"; internal notes are grey with "Internal". */
   .events { list-style: none; padding: 0; margin: 0; }
-  .events li { border-top: 1px solid var(--line); padding: 8px 0; font-size: 15px; }
-  .events .meta { color: var(--muted); font-size: 13px; }
-  .events .customer { border-left: 4px solid var(--accent); padding-left: 8px; }
-  .events .internal { border-left: 4px solid #adb5bd; padding-left: 8px; background: #f6f6f6; }
-  .tag { display: inline-block; border-radius: 4px; padding: 0 6px; font-weight: 600; font-size: 12px; }
-  .tag.sent { background: var(--accent); color: #fff; } .tag.internal { background: #dee2e6; color: #343a40; }
+  .events li { border-top: 1px solid var(--dul-line); padding: 10px 0; }
+  .events .meta { color: var(--dul-text-muted); font-size: var(--dul-size-small); }
+  .events .what { font-weight: 600; }
+  .events .customer { border-left: 4px solid var(--dul-action); padding-left: 10px; }
+  .events .internal { border-left: 4px solid var(--dul-text-muted); padding-left: 10px; background: var(--dul-surface); }
+  .events details { margin-top: 4px; } .events details summary { font-size: var(--dul-size-small); margin: 0; }
+  .events details div { font-family: var(--dul-font-mono); font-size: 0.8125rem; color: var(--dul-text-muted); overflow-wrap: anywhere; }
+  .tag.sent { background: var(--dul-action); color: var(--dul-on-action); border-color: var(--dul-action); }
+
   /* The ticket screen: one action row, then the two boxes (never a switch between them). */
-  .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 12px 0; }
-  .actions .act { font: inherit; font-size: 15px; font-weight: 600; padding: 12px 10px; border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
-  .box { border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
+  .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--dul-space-2); margin: 12px 0; }
+  .actions .act { padding: 12px 10px; }
+  .box { border-radius: var(--dul-radius); padding: 12px 16px; margin: 12px 0; }
   .box-head { margin-bottom: 4px; }
   .box textarea { min-height: 100px; }
   .box-actions { margin: 10px 0 0; }
-  .client-box { border: 2px solid var(--accent); background: #f3f5ff; }
-  .internal-box { border: 1px dashed #868e96; background: #f1f3f5; }
-  .internal-box textarea { background: #f8f9fa; }
-  .preview .quote { border-left: 4px solid var(--accent); background: #fff; padding: 8px 10px; margin: 6px 0; }
+  .client-box { border: 2px solid var(--dul-action); background: var(--dul-action-soft); }
+  .internal-box { border: 1px dashed var(--dul-text-muted); background: var(--dul-surface); }
+  .preview .quote { border-left: 4px solid var(--dul-action); background: var(--dul-bg); padding: 8px 10px; margin: 6px 0; }
+  .when-exact { color: var(--dul-text-muted); font-size: var(--dul-size-small); }
+
   /* Clients */
   .client h2 { margin: 0; } .client-head { margin-bottom: 8px; }
-  .linkbox { background: #f8f9fa; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
-  .linkbox code.link { display: block; font-size: 12px; word-break: break-all; margin: 4px 0; }
-  .person { border-top: 1px solid var(--line); padding: 8px 0; } .person.gone { opacity: .7; }
+  .linkbox { background: var(--dul-bg); border: 1px solid var(--dul-line); border-radius: var(--dul-radius); padding: 8px 12px; margin: 8px 0; }
+  .linkbox code.link { display: block; font-family: var(--dul-font-mono); font-size: 0.75rem; word-break: break-all; margin: 4px 0; }
+  .person { border-top: 1px solid var(--dul-line); padding: 8px 0; } .person.gone { opacity: .75; }
   .person .note { font-style: italic; } .person .tag { margin-left: 6px; }
-  .person.editing { background: #f8f9fa; padding: 8px 10px; border-radius: 8px; }
-  button.linkish { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
-  .warn { background: #fff4e6; color: #8a4b12; border-radius: 8px; padding: 10px 12px; font-weight: 600; }
+  .person.editing { background: var(--dul-bg); padding: 8px 12px; border-radius: var(--dul-radius); }
+  .warn { border-left: 4px solid var(--dul-flame-fill); background: var(--dul-flame-soft); color: var(--dul-text); border-radius: 0 var(--dul-radius) var(--dul-radius) 0; padding: 10px 14px; font-weight: 600; }
+
   /* Tabs: a top bar on wide screens, a bottom bar on phones; hidden on the ticket screen ("← Back"). */
   .tabs .short { display: none; }
   #filter-toggle { display: none; }
   body.in-ticket .tabs, body.in-ticket #filters { display: none; }
+  .nowrap { white-space: nowrap; }
   @media (max-width: 560px) {
+    header, main, footer { padding-left: 14px; padding-right: 14px; }
+    header { padding-top: 14px; padding-bottom: 10px; flex-wrap: nowrap; }
+    header .brand .sub { display: none; }
+    #signout { padding: 8px 14px; }
+    main { padding-top: 8px; }
+    #msg:empty { min-height: 0; margin: 0; }
     .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; margin: 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-            background: #fff; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; flex-wrap: nowrap; }
-    .tabs button { padding: 10px 0; border: 0; }
+            background: var(--dul-bg); border-top: 1px solid var(--dul-line); display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; flex-wrap: nowrap; }
+    .tabs button { padding: 10px 0; border: 0; background: none; }
+    .tabs button.on { background: var(--dul-action-soft); }
     .tabs .long { display: none; } .tabs .short { display: inline; }
-    main { padding-bottom: 80px !important; }
+    main { padding-bottom: 88px; }
     #filter-toggle { display: inline-block; }
     #filters select { display: none; }
     #filters.open select { display: block; width: 100%; }
   }
   .body { white-space: pre-wrap; word-break: break-word; }
-  button.copy { font-size: 13px; padding: 2px 10px; margin-top: 4px; }
+  button.copy { font-size: 0.8125rem; padding: 2px 10px; margin-top: 4px; box-shadow: inset 0 0 0 1px var(--dul-action); }
   #msg { margin: 8px 0; min-height: 1.4em; }
-  #msg.err { color: #b42318; } #msg.ok { color: #1e6b3a; }
-  details summary { cursor: pointer; color: var(--accent); margin-top: 12px; }
+  #msg.err { color: var(--dul-alert); font-weight: 600; } #msg.ok { color: var(--dul-text); }
+  details summary { cursor: pointer; color: var(--dul-action); margin-top: 12px; }
+  .prio-line { color: var(--dul-text-muted); font-size: var(--dul-size-small); margin: 4px 0 0; }
   .prio-help { margin-top: 6px; }
-  .prio-help summary { margin-top: 0; font-size: 14px; }
-  .prio-help table { border-collapse: collapse; font-size: 14px; margin: 6px 0; width: 100%; }
-  .prio-help th, .prio-help td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  [hidden] { display: none !important; }
+  .prio-help summary { margin-top: 0; font-size: var(--dul-size-small); }
+  .prio-help table { border-collapse: collapse; font-size: var(--dul-size-small); margin: 6px 0; width: 100%; }
+  .prio-help th { color: var(--dul-text-muted); font-weight: 600; }
+  .prio-help th, .prio-help td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--dul-line); vertical-align: top; }
 </style>
 </head>
 <body>
 <header>
-  <a class="brand" href="index.html">Dragon Unicorn Labs · Service Desk</a>
-  <button id="signout" class="plain" hidden>Sign out</button>
+  <a class="brand" href="index.html">Dragon Unicorn Labs <span class="sub">· Service Desk</span></a>
+  <div class="header-end">
+    <button id="signout" class="plain" hidden>Sign out</button>
+    <button class="theme-toggle" type="button" aria-label="Switch to dark mode">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
 </header>
 <main>
   <p id="msg" role="status"></p>
@@ -160,6 +187,36 @@
     catch { say("Couldn't copy: select the text and copy it instead.", "err"); }
   } }, "Copy");
   const when = (iso) => iso ? new Date(iso).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+  // Times in words ("in 45 min", "2 h ago") so nobody does the maths; the exact time stays on the ticket screen.
+  // Time left rounds down (90 min left is "1 h", never "2 h"); time past rounds to the nearest.
+  const span2 = (min, down) => { const r = down ? Math.floor : Math.round;
+    return min < 60 ? `${Math.max(r(min), 1)} min` : min < 48 * 60 ? `${r(min / 60)} h` : `${r(min / 1440)} days`; };
+  const minsFrom = (iso) => (new Date(iso).getTime() - Date.now()) / 60000;
+  const relPast = (iso) => { const m = -minsFrom(iso); return m < 1 ? "just now" : `${span2(m)} ago`; };
+  const WINDOW = { response: "Reply", resolve: "Fix" };
+  // The due part of a ticket, in words: "Reply due in 45 min", "Reply was due 2 h ago", "Waiting on client".
+  function dueWords(t) {
+    if (t.sla_stage === "met") { const at = t.status === "closed" ? t.closed_at || t.resolved_at : t.resolved_at;
+      return `${t.status === "closed" ? "Closed" : "Resolved"}${at ? " " + relPast(at) : ""}`; }
+    if (t.sla_stage === "paused") return "Waiting on client";
+    if (!t.sla_due) return "";
+    const w = WINDOW[t.sla_window] || "Fix", m = minsFrom(t.sla_due);
+    return m > 0 && t.sla_stage !== "breached" ? `${w} due in ${span2(m, true)}` : `${w} was due ${span2(-m)} ago`;
+  }
+  // Due words stay true while the page sits open: every minute each one on screen is worked out again,
+  // and one that has passed its time gets the Late tag.
+  const liveDue = new Set();
+  function dueSpan(t, exact) {
+    const n = el("span", { class: `due ${t.sla_stage}` });
+    const fill = () => {
+      const late = t.sla_stage === "breached" || (t.sla_due && !["met", "paused"].includes(t.sla_stage) && minsFrom(t.sla_due) <= 0);
+      n.replaceChildren(...(late && !exact ? [el("span", { class: "late" }, "Late"), " "] : []), dueWords(late ? { ...t, sla_stage: "breached" } : t),
+        exact && t.sla_due && !["met", "paused"].includes(t.sla_stage) ? el("span", { class: "when-exact" }, " · " + when(t.sla_due)) : "");
+    };
+    fill(); liveDue.add({ n, fill });
+    return n;
+  }
+  setInterval(() => { for (const x of liveDue) { if (!x.n.isConnected) liveDue.delete(x); else x.fill(); } }, 60000);
 
   // ---------------------------------------------------------------- priorities
   // What each priority means. The times come from the desk itself (desk-staff "me" → sla_targets), so
@@ -177,10 +234,19 @@
     : min < 480 ? `${min / 60} business h` : `${min / 480} business day${min === 480 ? "" : "s"}`;
   const targetOf = (p, product) => slaTargets.find((s) => s.priority === p && s.product === product)
     || slaTargets.find((s) => s.priority === p && !s.product);
-  function priorityLabel(p, product) {
+  // The picker shows only "P1 · Down" (it fits a phone); the times go on a short line underneath.
+  function priorityLabel(p) { return `${p} · ${SHORT[p]}`; }
+  function priorityTimes(p, product) {
     const s = targetOf(p, product);
-    if (!s) return `${p} · ${SHORT[p]}`;
-    return `${p} · ${SHORT[p]} · reply ${span(s.respond_minutes, s.clock)}, fix ${span(s.resolve_minutes, s.clock)}${s.clock === "24x7" ? ", 24/7" : ""}`;
+    return s ? `Reply within ${span(s.respond_minutes, s.clock)}, fix within ${span(s.resolve_minutes, s.clock)}${s.clock === "24x7" ? ", 24/7" : ""}.` : "";
+  }
+  // The line under a priority picker; follows the picker (and the product, via .show(product)).
+  function prioLine(sel, product) {
+    const line = el("p", { class: "prio-line" });
+    line.show = (prod) => { product = prod; line.textContent = PRIORITIES.includes(sel.value) ? priorityTimes(sel.value, product) : ""; };
+    sel.addEventListener("change", () => line.show(product));
+    line.show(product);
+    return line;
   }
   // Relabels a priority picker's P1–P4 options for one product (the blank option is left as it is).
   function labelPriorities(sel, product) {
@@ -277,14 +343,12 @@
       const { tickets } = await staff("list", { view, product: $("product").value || null, type });
       if (!tickets.length) return $("list").replaceChildren(el("p", {}, type ? `No ${view === "done" ? "finished" : "open"} ${$("type").selectedOptions[0].textContent.toLowerCase()}${view === "mine" ? " assigned to you" : ""}.`
         : view === "mine" ? "Nothing assigned to you. 🎉" : view === "done" ? "Nothing resolved yet." : "No open tickets."));
+      // Two lines: badge and title; then who · when it's due (in words) · number. Type and status are on the ticket screen.
       $("list").replaceChildren(...tickets.map((t) => el("button", { class: `ticket ${t.sla_stage}`, onclick: () => openTicket(t.id) },
-        el("div", { class: "top" },
-          el("span", {}, el("span", { class: `pill ${t.priority}` }, t.priority), " ", t.number, " · ", t.product),
-          el("span", { class: `due ${t.sla_stage}` }, t.sla_stage === "met" ? `${t.status} ${when(t.resolved_at)}` : t.sla_stage === "paused" ? "waiting on client"
-            : t.sla_stage === "breached" ? [el("span", { class: "late" }, "Late"), ` was due ${when(t.sla_due)}`]
-            : t.sla_due ? `${t.sla_window === "response" ? "respond" : "fix"} by ${when(t.sla_due)}` : "")),
-        el("div", { class: "title" }, t.title),
-        el("div", { class: "small" }, [t.type, t.status.replaceAll("_", " "), t.organization || t.contact, t.assignee].filter(Boolean).join(" · ")))));
+        el("div", { class: "title" }, el("span", { class: `pill ${t.priority}` }, t.priority), el("span", { class: "t" }, t.title)),
+        el("div", { class: "sub" }, t.organization || t.contact || t.product, " · ",
+          dueSpan(t),
+          " · ", el("span", { class: "nowrap" }, t.number)))));
     } catch (e) { say(e.message, "err"); }
   }
 
@@ -292,7 +356,52 @@
   // One-tap action row on top (Take it · Reply to client · Waiting on client · Resolve), then two
   // separate note boxes, never a switch: the client box emails the client and shows on their page; the
   // internal box can't reach a client. Nothing changes which box you're typing in for you.
+  // One history entry in plain words: names rather than "staff", and what happened rather than codes.
+  const STATUS_WORDS = { new: "New", in_progress: "In progress", waiting_on_client: "Waiting on client", resolved: "Resolved", closed: "Closed" };
+  const SOURCE_WORDS = { phone_ai: "Phone call", client_form: "Sent from their request page", staff_form: "Logged on the desk",
+    alert: "Raised by an automatic alert", in_app: "Sent from the app", import: "Imported" };
+  const ABOUT_WORDS = { reply: "a reply", waiting: "a question", resolved: "the resolution", created: "a confirmation" };
+  const ALERT_WORDS = { response_at_risk: "reply due soon", response_breached: "reply late", resolve_at_risk: "fix due soon",
+    resolve_breached: "fix late", change_unapproved: "change waiting for approval" };
+  function describeEvent(e, t) {
+    const d = e.data || {}, actor = e.actor || "";
+    const client = t.contact || t.organization || "the client";
+    const who = actor.startsWith("staff:") ? (e.who && !e.who.startsWith("staff:") ? e.who : "Staff")
+      : actor === "requester" ? client : actor.startsWith("product:") ? (t.product || "the product") : "The desk";
+    const staffName = (id) => people.find((x) => x.id === id)?.name || "someone";
+    switch (e.kind) {
+      case "created": return d.source === "phone_ai" ? `Phone call from ${client}` : d.source === "client_form" ? `${client} sent this from their request page`
+        : d.source === "staff_form" ? `${who} logged this` : SOURCE_WORDS[d.source] || "Created";
+      case "status_changed": return `${who}: ${STATUS_WORDS[d.from] || d.from} → ${STATUS_WORDS[d.to] || d.to}`;
+      case "priority_changed": return `${who} changed the priority: ${d.from} → ${d.to}`;
+      case "assignee_changed": return !d.to ? `${who} unassigned it` : `staff:${d.to}` === actor ? `${who} took it` : `${who} gave it to ${staffName(d.to)}`;
+      case "note": return d.resolution ? `${who} resolved it and told ${client}` : e.visibility === "customer" ? `${who} replied to ${client}` : `${who} added an internal note`;
+      // Intake logs its emails without "about": the first to the client is the confirmation it got.
+      case "notified": if (d.to === "main_contact") return `Emailed ${t.main_contact || "the main contact"} for sign-off`;
+        return d.to === "requester" ? `Emailed ${client} ${ABOUT_WORDS[d.about || "created"]}`
+        : d.channel === "sms" ? "Texted Ben" : d.to === "staff" ? "Emailed the team" : "Sent a notice";
+      case "notify_failed": if (d.to === "main_contact") return `Couldn't email ${t.main_contact || "the main contact"} for sign-off`;
+        return d.to === "requester" ? `Couldn't email ${client}` : d.channel === "sms" ? "Couldn't text Ben" : "Couldn't email someone on the team";
+      case "repeat_alert": return "The same alert fired again";
+      case "sla_alert": return `${d.sent === false ? "Couldn't send the alert" : "Alert sent"}: ${ALERT_WORDS[d.stage] || "deadline"}`;
+      case "approved": return `${who} approved the change`;
+      case "signoff": return d.stage === "requested" ? `${who === "The desk" ? "Asked" : `${who} asked`} ${d.to || "the main contact"} to sign off`
+        : d.stage === "cancelled" ? `${who} said no sign-off is needed`
+        : `${d.by || "The main contact"} said ${d.answer === "yes" ? "go ahead" : "no"}${d.how === "staff" ? ` (recorded by ${who})` : ""}`;
+      case "kb_linked": return d.saved_from_ticket ? `${who} saved it as a KB article` : `${who} linked a KB article`;
+      case "problem_suggested": return `Looks like a pattern: ${d.incidents ?? "several"} incidents${d.service ? ` on ${d.service}` : ""}`;
+      case "field_stripped": return "Sensitive details were removed before saving";
+      case "updated": if (d.contact_merged) return `${who} merged ${d.contact_merged} into ${d.into || "this contact"}`;
+        if (d.contact_updated) return `${who} updated ${client}'s ${[].concat(d.contact_updated).join(" and ")}`;
+        return d.linked ? `${d.linked} is now part of this` : d.unlinked ? `${d.unlinked} is no longer part of this`
+        : d.part_of ? (d.was ? `${who} moved it from ${d.was} to ${d.part_of}` : `${who} made it part of ${d.part_of}`)
+        : "no_longer_part_of" in d ? `${who} took it out of ${d.no_longer_part_of || "its parent ticket"}` : `${who} updated the details`;
+      default: return `${who}: ${e.kind.replaceAll("_", " ")}`;
+    }
+  }
   let carry = null;   // unsent text kept across the reload that follows a save
+  // For saves made outside the ticket's own boxes: keep what's typed in them across the reload.
+  const keepDrafts = (id) => { carry = { id, note: document.getElementById("f-note")?.value ?? "", reply: document.getElementById("f-reply")?.value ?? "", mode: "reply" }; };
   async function openTicket(ref) {
     say("");
     document.body.classList.add("in-ticket");
@@ -377,7 +486,7 @@
     const mine = me && t.assignee_id === me.id;
     const actions = el("div", { class: "actions", id: "actions" },
       !mine ? el("button", { class: "act", type: "button", id: "a-take", onclick: (e) => { e.target.disabled = true;
-        update({ assignee_id: me.id, ...(t.status === "new" ? { status: "in_progress" } : {}) }, "It's yours.").then((ok) => { if (!ok) e.target.disabled = false; }); } }, "🙋 Take it") : null,
+        update({ assignee_id: me.id, ...(t.status === "new" && !(t.needs_signoff && t.signoff_answer !== "yes") ? { status: "in_progress" } : {}) }, "It's yours.").then((ok) => { if (!ok) e.target.disabled = false; }); } }, "🙋 Take it") : null,
       el("button", { class: "act", type: "button", id: "a-reply", onclick: () => openReply("reply") }, "✉️ Reply to client"),
       !done && t.status !== "waiting_on_client" ? el("button", { class: "act", type: "button", id: "a-wait", onclick: () => openReply("waiting") }, "⏸ Waiting on client") : null,
       !done ? el("button", { class: "act", type: "button", id: "a-resolve", onclick: () => { closeBoxes(); resolveBox.hidden = false; resolution.focus(); } }, "✅ Resolve") : null);
@@ -394,7 +503,12 @@
 
     // ---- other changes: status, priority, owner, part of. Its Save never sends a note.
     const opt = (v, label, cur) => el("option", { value: v, selected: v === cur }, label);
-    const status = el("select", { id: "f-status" }, ...["new", "in_progress", "waiting_on_client", "resolved", "closed"].map((s) => opt(s, s.replaceAll("_", " "), t.status)));
+    const gated = t.needs_signoff && t.signoff_answer !== "yes";   // the server refuses In progress until the main contact says yes
+    const status = el("select", { id: "f-status" }, ...["new", "in_progress", "waiting_on_client", "resolved", "closed"].map((s) => {
+      const o = opt(s, s === "in_progress" && gated ? "in progress (needs sign-off first)" : s.replaceAll("_", " "), t.status);
+      if (s === "in_progress" && gated && t.status !== "in_progress") o.disabled = true;
+      return o;
+    }));
     const priority = el("select", { id: "f-priority" }, ...PRIORITIES.map((p) => opt(p, priorityLabel(p, t.product_slug), t.priority)));
     const owner = el("select", { id: "f-owner" }, opt("", "Nobody", t.assignee_id || ""), ...people.map((p) => opt(p.id, p.name, t.assignee_id)));
     // "Part of": the problem or incident this ticket belongs under. The list fills in once the
@@ -450,9 +564,10 @@
           : t.contact ? ` · ${t.contact}` : null,
         [t.contact_email, t.contact_phone, t.service && `service: ${t.service}`,
         t.request_type, t.parent_number && `part of ${t.parent_number}`, t.external_ref && `ref ${t.external_ref}`].filter(Boolean).map((x) => ` · ${x}`).join("")),
+      contactExtras(t), givenBox(t), signoffBox(t, done),
       el("p", { class: `due ${t.sla_stage}` }, late ? el("span", { class: "late" }, "Late") : null, late ? " " : null,
         t.sla_stage === "met" ? "Resolved." : t.sla_stage === "paused" ? "Clock paused: waiting on the client." :
-        `${t.sla_window === "response" ? "Respond" : "Resolve"} by ${when(t.sla_due)}${t.sla_stage === "at_risk" ? " (due soon)" : ""}`),
+        dueSpan(t, true)),
       actions, replyBox, resolveBox,
       t.description ? el("div", { class: "card body" }, t.description, el("div", {}, copyButton(t.description))) : null,
       t.resolution_note ? el("div", { class: "card body" }, el("b", {}, "Resolution: "), t.resolution_note, el("div", {}, copyButton(t.resolution_note))) : null,
@@ -474,7 +589,7 @@
         el("h2", {}, "Other changes"),
         el("div", { class: "row" },
           el("div", {}, el("label", { for: "f-status" }, "Status"), status),
-          el("div", {}, el("label", { for: "f-priority" }, "Priority"), priority)),
+          el("div", {}, el("label", { for: "f-priority" }, "Priority"), priority, prioLine(priority, t.product_slug))),
         priorityHelp(t.product_slug),
         closingWrap,
         el("label", { for: "f-owner" }, "Owner"), owner,
@@ -484,13 +599,19 @@
         done ? el("button", { class: "plain", onclick: () => kbFromTicket(t) }, "Save as KB article (draft)") : null),
       d.kb.length ? el("p", { class: "small" }, "KB: ", d.kb.map((k) => k.title).join(", ")) : null,
       el("h2", {}, "History"),
-      el("ul", { class: "events" }, ...d.events.slice().reverse().map((e) => {
+      // One line per team email is noise: the same notice to each person shows once.
+      el("ul", { class: "events" }, ...d.events.filter((e, i, all) => !(e.kind === "notified" && e.data?.to === "staff" && i > 0
+          && all[i - 1].kind === e.kind && all[i - 1].data?.to === "staff" && all[i - 1].data?.channel === e.data?.channel)).reverse().map((e) => {
         const toClient = e.visibility === "customer";
+        const raw = Object.entries(e.data || {});
         return el("li", { class: toClient ? "customer" : e.kind === "note" ? "internal" : "" },
           el("div", { class: "meta" }, e.kind === "note" ? el("span", { class: toClient ? "tag sent" : "tag internal" }, toClient ? "Sent to client" : "🔒 Internal") : null,
-            e.kind === "note" ? " " : null, when(e.at), " · ", e.who.startsWith("staff:") ? "staff" : e.who, e.kind === "note" ? "" : ` · ${e.kind.replaceAll("_", " ")}`),
+            e.kind === "note" ? " " : null, when(e.at)),
+          el("div", { class: "what" }, describeEvent(e, t)),
           e.body ? el("div", { class: "body" }, e.body, " ", copyButton(e.body)) : null,
-          Object.keys(e.data || {}).length ? el("div", { class: "meta" }, Object.entries(e.data).map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · ")) : null);
+          // The technical record stays one tap away.
+          raw.length || !(e.actor || "").startsWith("staff:") ? el("details", {}, el("summary", {}, "details"),
+            el("div", {}, [`${e.kind} · by ${e.actor || "?"}`, ...raw.map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`)].join(" · "))) : null);
       })),
     ));
     if (carry && carry.id === t.id) {
@@ -509,6 +630,75 @@
         audience: "internal", status: "draft", product: t.product_slug, source_ticket_id: t.id });
       await openTicket(t.id); say("Saved as a draft KB article.", "ok");
     } catch (e) { say(e.message, "err"); }
+  }
+
+  // ---------------------------------------------------------------- ticket: contact clean-up and sign-off (C7-C9)
+  const dayWords = (ymd) => new Date(ymd + "T12:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  function contactExtras(t) {
+    const bits = [
+      t.contact_is_main ? "★ Main contact" : t.main_contact ? `Main contact: ${t.main_contact}` : null,
+      prefersWords(t.contact_preferred, t.contact_times) || null,
+      t.needed_by ? `Needed by ${dayWords(t.needed_by)}` : null,
+    ].filter(Boolean);
+    return bits.length ? el("p", { class: "small", id: "contact-extras" }, bits.join(" · ")) : null;
+  }
+  // C7: the person gave a phone or email that isn't on their record.
+  function givenBox(t) {
+    const g = t.given_contact;
+    if (!g || !(g.phone || g.email) || !t.contact_id) return null;
+    const what = [g.phone && `phone ${fmtPhone(g.phone)}`, g.email && `email ${g.email}`].filter(Boolean).join(" and ");
+    const go = async (e, action, body, okText) => {
+      e.target.disabled = true;
+      try { await staff(action, body); keepDrafts(t.id); if (await openTicket(t.id)) say(okText, "ok"); }
+      catch (err) { say(err.message, "err"); e.target.disabled = false; }
+    };
+    // Never offer to fold the main contact into someone else: a shared front-desk phone is the likely cause.
+    const found = (t.given_matches || [])[0];
+    const isMain = found && found.id === t.main_contact_id;
+    const match = isMain ? null : found;
+    return el("div", { class: "warn", id: "given" },
+      el("div", {}, `New ${what} given on this request. Update ${t.contact || "their"} record?`),
+      isMain ? el("div", { class: "small" }, `That's ${found.name || "the main contact"}'s (the main contact), perhaps a shared line. Leave it, or update ${found.name || "their"} record on the Clients screen.`)
+        : match ? el("div", { class: "small" }, `${match.name || "Someone"}${match.active === false ? " (no longer with this business)" : ""} already has it: perhaps the same person.`) : null,
+      el("div", { class: "bar" },
+        match ? el("button", { class: "act", type: "button", onclick: (e) => {
+          if (!confirm(`Merge ${match.name || "that record"} into ${t.contact || "this person"}?\n\nTheir requests move here, and any phone or email this record lacks is copied over.`)) return;
+          go(e, "contact_merge", { keep: t.contact_id, drop: match.id }, "Merged.");
+        } }, `Merge ${match.name || "them"} into ${t.contact || "this person"}`)
+        : isMain ? null : el("button", { class: "act", type: "button", onclick: (e) => go(e, "contact_take_given", { id: t.id }, "Record updated.") }, "Update record"),
+        el("button", { class: "plain", type: "button", onclick: (e) => go(e, "contact_skip_given", { id: t.id }, "Left as it was.") }, "Ignore")));
+  }
+  // C9: a change waits for the business's main contact to say go ahead.
+  function signoffBox(t, done) {
+    const main = t.signoff_contact || t.main_contact;
+    const go = async (e, action, body, okText) => {
+      e.target.disabled = true;
+      try { await staff(action, { id: t.id, ...body }); keepDrafts(t.id); if (await openTicket(t.id)) say(okText, "ok"); }
+      catch (err) { say(err.message, "err"); e.target.disabled = false; }
+    };
+    const canAsk = !!(t.main_contact_id && t.main_contact_email);
+    const ask = (label) => !canAsk ? null : el("button", { class: "act", type: "button", onclick: (e) => go(e, "signoff_request", {}, `Sign-off request emailed to ${t.main_contact}.`) }, label);
+    if (!t.needs_signoff) {
+      if (done || !canAsk || !["request", "change"].includes(t.type)) return null;
+      return el("p", { id: "signoff" }, ask(`Ask ${t.main_contact} to sign off`));
+    }
+    const answer = el("select", { "aria-label": "Their answer" }, el("option", { value: "yes" }, "Yes, go ahead"), el("option", { value: "no" }, "No"));
+    const whoSaid = el("input", { type: "text", maxlength: "500", placeholder: `e.g. ${main || "Dr. Kim"}, by phone`, "aria-label": "Who said it and how" });
+    const record = el("div", { class: "bar", hidden: true }, answer, whoSaid,
+      el("button", { class: "act", type: "button", onclick: (e) => go(e, "signoff_record", { answer: answer.value, note: whoSaid.value }, "Answer recorded.") }, "Save answer"));
+    const HOW = { link: "by the emailed link", staff: "recorded on the desk" };
+    const state = t.signoff_answer
+      ? `${t.signoff_answer === "yes" ? "✓" : "✗"} ${main || "The main contact"} said ${t.signoff_answer === "yes" ? "go ahead" : "no"} · ${HOW[t.signoff_how] || ""} · ${when(t.signoff_at)}${t.signoff_note ? ` · "${t.signoff_note}"` : ""}`
+      : `Waiting for ${main || "the main contact"} to sign off${t.signoff_sent_at ? ` (asked ${when(t.signoff_sent_at)})` : ""}. Work can't start until they say yes.`;
+    return el("div", { class: t.signoff_answer === "yes" ? "card" : "warn", id: "signoff" }, el("div", {}, el("b", {}, "Sign-off: "), state),
+      done || t.signoff_answer === "yes" ? null : el("div", { class: "bar" },
+        ask(t.signoff_answer === "no" ? "Ask again" : "Send again"),
+        el("button", { class: "plain", type: "button", onclick: () => { record.hidden = !record.hidden; } }, "Record their answer…"),
+        el("button", { class: "plain", type: "button", onclick: (e) => {
+          if (!confirm("Go ahead without the main contact's sign-off? Any link already sent stops working.")) return;
+          go(e, "signoff_cancel", {}, "Sign-off not needed.");
+        } }, "Not needed")),
+      record);
   }
 
   // ---------------------------------------------------------------- clients (businesses and their people)
@@ -545,10 +735,11 @@
   }
   function clientCard(c) {
     const people = c.contacts;
-    const emailable = people.filter((p) => p.active && p.email);
+    // The main contact (C9) is offered first for the link email.
+    const emailable = people.filter((p) => p.active && p.email).sort((a, b) => (b.id === c.main_contact_id) - (a.id === c.main_contact_id));
     const linkText = el("code", { class: "link" }, c.link);
     const linkMsg = el("p", { class: "small" });
-    const pick = el("select", { "aria-label": "Who to email the link to" }, ...emailable.map((p) => el("option", { value: p.id }, `${p.name || p.email} · ${p.email}`)));
+    const pick = el("select", { "aria-label": "Who to email the link to" }, ...emailable.map((p) => el("option", { value: p.id }, `${p.id === c.main_contact_id ? "★ " : ""}${p.name || p.email} · ${p.email}`)));
     const emailRow = el("div", { class: "bar", hidden: true }, pick, el("button", { class: "primary", type: "button", onclick: async (e) => {
       e.target.disabled = true;
       try { const r = await staff("client_email_link", { id: c.id, contact_id: pick.value }); linkMsg.textContent = `Link emailed to ${r.to}.`; emailRow.hidden = true; }
@@ -573,6 +764,7 @@
           } }, "Issue new link")),
         emailRow, linkMsg),
       el("h3", {}, "People"),
+      ...(c.duplicates || []).map((pair) => duplicateWarning(c, pair)),
       el("div", { class: "people" }, ...people.map((p) => contactRow(c, p)),
         people.length ? null : el("p", { class: "small" }, "No one on file yet.")),
       el("p", {}, el("button", { class: "plain", type: "button", onclick: (e) => { e.target.replaceWith(contactForm(c, null)); } }, "+ Add a person")));
@@ -580,26 +772,56 @@
   }
   // US numbers read as (775) 555-0100; anything else as stored.
   const fmtPhone = (e164) => { const m = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(e164 || ""); return m ? `(${m[1]}) ${m[2]}-${m[3]}` : e164; };
+  const PREFERS = { email: "email", text: "a text", phone: "a call" };
+  // "Prefers a text, mornings": recorded for staff to see (the desk still emails).
+  const prefersWords = (pref, times) => pref || times ? `Prefers ${[PREFERS[pref], times].filter(Boolean).join(", ")}` : "";
   function contactRow(c, p) {
+    const main = p.id === c.main_contact_id;
     const row = el("div", { class: `person${p.active ? "" : " gone"}`, "data-contact": p.id },
-      el("div", {}, el("b", {}, p.name || "(no name)"), p.active ? null : el("span", { class: "tag internal" }, "No longer with this business")),
+      el("div", {}, el("b", {}, p.name || "(no name)"), main ? [" ", el("span", { class: "tag tag-action" }, "★ Main contact")] : null,
+        p.active ? null : el("span", { class: "tag internal" }, "No longer with this business")),
       el("div", { class: "small" }, [p.email, fmtPhone(p.phone)].filter(Boolean).join(" · ") || "No email or phone"),
+      p.preferred_contact || p.preferred_times ? el("div", { class: "small" }, prefersWords(p.preferred_contact, p.preferred_times)) : null,
       p.note ? el("div", { class: "small note" }, p.note) : null,
-      el("button", { class: "plain edit", type: "button", onclick: () => row.replaceWith(contactForm(c, p)) }, "Edit"));
+      el("div", { class: "bar" },
+        el("button", { class: "plain edit", type: "button", onclick: () => row.replaceWith(contactForm(c, p)) }, "Edit"),
+        p.active && !main ? el("button", { class: "plain", type: "button", onclick: async (e) => {
+          e.target.disabled = true;
+          try { await staff("client_main", { id: c.id, contact_id: p.id }); say(`${p.name || "They"} ${p.name ? "is" : "are"} now the main contact.`, "ok"); loadClients(); }
+          catch (err) { say(err.message, "err"); e.target.disabled = false; }
+        } }, "Make main contact") : null));
     return row;
+  }
+  // C6: two records that look like one person. Merge keeps the fuller record and moves the tickets.
+  function duplicateWarning(c, pair) {
+    const [a, b] = pair.map((id) => c.contacts.find((x) => x.id === id));
+    if (!a || !b) return null;
+    const label = (x) => `${x.name || "(no name)"} (${x.email || fmtPhone(x.phone) || "no email or phone"})`;
+    const score = (x) => (x.email ? 2 : 0) + (x.phone ? 1 : 0) + (x.id === c.main_contact_id ? 4 : 0);
+    const [keep, drop] = score(b) > score(a) ? [b, a] : [a, b];
+    return el("div", { class: "warn dup" }, `${label(a)} and ${label(b)}: same person?`, " ",
+      el("button", { class: "act", type: "button", onclick: async (e) => {
+        if (!confirm(`Merge ${label(drop)} into ${label(keep)}?\n\nTheir requests move to ${keep.name || "the kept record"}, and any phone or email the kept record lacks is copied over. This can't be undone from the desk.`)) return;
+        e.target.disabled = true;
+        try { const r = await staff("contact_merge", { keep: keep.id, drop: drop.id }); say(`Merged. ${r.moved} request${r.moved === 1 ? "" : "s"} moved.`, "ok"); loadClients(); }
+        catch (err) { say(err.message, "err"); e.target.disabled = false; }
+      } }, "Merge"));
   }
   function contactForm(c, p) {
     const f = (id, label, v, type = "text") => [el("label", { for: id }, label), el("input", { id, type, value: v || "" })];
     const key = p ? p.id : `new-${c.id}`;   // unique per card: two open Add forms never share fields
     const box = el("div", { class: "person editing", "data-contact": key },
       ...f(`cn-${key}`, "Name", p?.name), ...f(`ce-${key}`, "Email", p?.email, "email"), ...f(`cp-${key}`, "Phone (any format)", fmtPhone(p?.phone), "tel"),
-      el("label", { for: `cnote-${key}` }, "Note (Ben and Erin only)"), el("input", { id: `cnote-${key}`, value: p?.note || "", placeholder: "e.g. office manager, prefers text", maxlength: "500" }),
+      el("label", { for: `cpref-${key}` }, "Prefers"), el("select", { id: `cpref-${key}` },
+        ...[["", "No preference"], ["email", "Email"], ["text", "Text"], ["phone", "A call"]].map(([v, l]) => el("option", { value: v, selected: (p?.preferred_contact || "") === v }, l))),
+      ...f(`ctimes-${key}`, "Best times (optional)", p?.preferred_times),
+      el("label", { for: `cnote-${key}` }, "Note (Ben and Erin only)"), el("input", { id: `cnote-${key}`, value: p?.note || "", placeholder: "e.g. office manager", maxlength: "500" }),
       el("p", { class: "bar" },
         el("button", { class: "primary", type: "button", onclick: async (e) => {
           e.target.disabled = true;
           try {
             await staff("contact_save", { ...(p ? { id: p.id } : { organization_id: c.id }), name: $(`cn-${key}`).value, email: $(`ce-${key}`).value,
-              phone: $(`cp-${key}`).value, note: $(`cnote-${key}`).value });
+              phone: $(`cp-${key}`).value, note: $(`cnote-${key}`).value, preferred_contact: $(`cpref-${key}`).value, preferred_times: $(`ctimes-${key}`).value });
             say(p ? "Saved." : "Added.", "ok"); loadClients();
           } catch (err) { say(err.message, "err"); e.target.disabled = false; }
         } }, p ? "Save" : "Add"),
@@ -652,7 +874,8 @@
     const priority = el("select", { id: "n-priority" }, el("option", { value: "" }, "From impact / request type"), ...PRIORITIES.map((p) => el("option", { value: p }, p)));
     labelPriorities(priority, productSel.value);
     const help = priorityHelp(productSel.value);
-    productSel.addEventListener("change", () => { labelPriorities(priority, productSel.value); help.show(productSel.value); });
+    const pline = prioLine(priority, productSel.value);
+    productSel.addEventListener("change", () => { labelPriorities(priority, productSel.value); help.show(productSel.value); pline.show(productSel.value); });
     const service = el("select", { id: "n-service" }), rtype = el("select", { id: "n-rtype" }), parent = el("select", { id: "n-parent" });
     const risk = el("select", { id: "n-risk" }, el("option", { value: "low" }, "Low (pre-approved)"), el("option", { value: "high" }, "High (needs Ben)"));
     const rollback = el("textarea", { id: "n-rollback", placeholder: "How to undo it" });
@@ -689,7 +912,7 @@
       if (productSel.value !== "ai-receptionist") {
         // Set in code, so no change event: relabel the priorities for the new product here too.
         productSel.value = "ai-receptionist"; loadOptions();
-        labelPriorities(priority, productSel.value); help.show(productSel.value);
+        labelPriorities(priority, productSel.value); help.show(productSel.value); pline.show(productSel.value);
       }
       org.value = ""; contact.value = "";
       // What the call was about comes first (it becomes the ticket's title); the call reference last.
@@ -712,7 +935,7 @@
       impactWrap,
       el("label", { for: "n-desc" }, "Description"), desc,
       el("details", {}, el("summary", {}, "More fields"),
-        el("div", { class: "row" }, el("div", {}, el("label", { for: "n-type" }, "Type"), type), el("div", {}, el("label", { for: "n-priority" }, "Priority"), priority)),
+        el("div", { class: "row" }, el("div", {}, el("label", { for: "n-type" }, "Type"), type), el("div", {}, el("label", { for: "n-priority" }, "Priority"), priority, pline)),
         help,
         el("label", { for: "n-service" }, "Service"), service, el("label", { for: "n-rtype" }, "Request type"), rtype,
         el("label", { for: "n-parent" }, "Part of (problem or incident)"), parent, changeBox),
@@ -759,5 +982,6 @@
   show();
 })();
 </script>
+<script src="theme.js?v=20261211"></script>
 </body>
 </html>

@@ -6,55 +6,79 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Get help | Dragon Unicorn Labs</title>
-<link rel="stylesheet" href="style.css?v=20261210">
+<script>try{var t=localStorage.getItem('dul-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="stylesheet" href="tokens.css?v=20261211">
+<link rel="stylesheet" href="desk.css?v=20261211">
 <style>
-  .status { border-radius: 10px; padding: 14px 18px; margin: 16px 0 8px; font-weight: 600; }
-  .status.off { background: #fdf0e6; color: #8a4b12; }
-  .status.on { background: #e7f5ec; color: #1e6b3a; }
-  .choices label { display: block; font-weight: 400; margin: 8px 0; font-size: 17px; }
+  /* The client's page: calm, no tabs. Colours are tokens (desk.css). */
+  main, header, footer { max-width: 760px; }
+  .status { border-radius: var(--dul-radius); padding: 14px 18px; margin: 16px 0 8px; font-weight: 600; }
+  .status.off { border-left: 4px solid var(--dul-flame-fill); background: var(--dul-flame-soft); border-radius: 0 var(--dul-radius) var(--dul-radius) 0; }
+  .status.on { background: var(--dul-action-soft); color: var(--dul-text); }
+  .choices label { display: block; font-weight: 400; margin: 8px 0; }
   .choices input { margin-right: 8px; transform: scale(1.2); }
-  input[type=text], input[type=email], input[type=tel], textarea, select { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
   textarea { min-height: 110px; }
   .card label.q { display: block; font-weight: 600; margin: 18px 0 6px; }
-  button.primary { font: inherit; font-weight: 600; background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 12px 24px; cursor: pointer; font-size: 18px; }
-  button.primary[disabled] { opacity: .6; }
-  .hint { color: var(--muted); font-size: 15px; }
-  .notice { background: #fff4e6; border-radius: 8px; padding: 10px 14px; font-weight: 600; }
-  .req { border-top: 1px solid var(--line); padding: 12px 0; }
+  .card label.q:first-of-type { margin-top: 8px; }
+  button.primary { font-size: 1.0625rem; padding: 14px 28px; }
+  .hint { color: var(--dul-text-muted); font-size: 0.9375rem; }
+  .notice { border-left: 4px solid var(--dul-flame-fill); background: var(--dul-flame-soft); border-radius: 0 var(--dul-radius) var(--dul-radius) 0; padding: 10px 14px; font-weight: 600; }
+  .req { border-top: 1px solid var(--dul-line); padding: 12px 0; }
   .req .top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-  .req .note { border-left: 3px solid var(--accent); padding-left: 10px; margin: 6px 0; white-space: pre-wrap; word-break: break-word; }
+  .req .note { border-left: 3px solid var(--dul-action); padding-left: 10px; margin: 6px 0; white-space: pre-wrap; word-break: break-word; }
   .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-  #msg.err { color: #b42318; }
+  #msg.err, #p-msg.err { color: var(--dul-alert); font-weight: 600; }
   /* Client home: two large doors, then their requests. */
   .doors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0 8px; }
   @media (max-width: 560px) { .doors { grid-template-columns: 1fr; } }
-  .door { font: inherit; text-align: left; border: 2px solid var(--line); border-radius: 14px; background: #fff; padding: 18px; cursor: pointer; }
-  .door b { display: block; font-size: 20px; margin-bottom: 4px; }
-  .door.problem { border-color: #c92a2a; } .door.change { border-color: var(--accent); }
-  button.linkish { font: inherit; background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; }
+  .door { font: inherit; text-align: left; color: var(--dul-text); border: 2px solid var(--dul-line); border-top-width: 6px; border-radius: var(--dul-radius); background: var(--dul-surface); padding: 18px; }
+  .door:hover { border-color: var(--dul-action); }
+  .door b { display: block; font-size: 1.25rem; margin-bottom: 4px; }
+  .door span { color: var(--dul-text-muted); }
+  .door.problem { border-top-color: var(--dul-alert); } .door.change { border-top-color: var(--dul-action); }
   .back { margin: 8px 0; }
   /* Report a problem */
-  .big label { display: block; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 8px 0; font-size: 17px; cursor: pointer; }
-  .big label:has(input:checked) { border-color: var(--accent); background: #f3f5ff; }
+  .big label { display: block; border: 1px solid var(--dul-line); border-radius: var(--dul-radius); padding: 12px 14px; margin: 8px 0; background: var(--dul-bg); cursor: pointer; font-weight: 400; }
+  .big label:has(input:checked) { border-color: var(--dul-action); background: var(--dul-action-soft); }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chips label { border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-weight: 400; }
-  .chips label:has(input:checked) { border-color: var(--accent); background: #f3f5ff; }
+  .chips label { border: 1px solid var(--dul-line); border-radius: var(--dul-radius-pill); padding: 6px 14px; cursor: pointer; font-weight: 400; background: var(--dul-bg); }
+  .chips label:has(input:checked) { border-color: var(--dul-action); background: var(--dul-action-soft); color: var(--dul-action); font-weight: 600; }
+  .chips label:has(input:focus-visible) { outline: 3px solid var(--dul-action); outline-offset: 2px; }
   .chips input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .callnow { background: #fff0f0; border: 2px solid #c92a2a; border-radius: 10px; padding: 12px 14px; font-weight: 600; margin: 10px 0; }
-  .callnow a { color: #c92a2a; font-size: 20px; white-space: nowrap; }
-  .big label { font-weight: 400; }
-  .fielderr { color: #b42318; font-size: 15px; margin: 4px 0 0; }
-  .invalid { border-color: #b42318 !important; }
-  .confirm { background: #e7f5ec; border-radius: 12px; padding: 18px; margin: 16px 0; }
-  .confirm .num { font-size: 28px; font-weight: 700; display: block; margin: 4px 0; }
-  .turn { font-size: 14px; font-weight: 600; border-radius: 999px; padding: 1px 10px; background: #e7f5ec; color: #1e6b3a; }
-  .turn.you { background: #fff4e6; color: #8a4b12; }
-  [hidden] { display: none !important; }
+  .callnow { border: 2px solid var(--dul-alert); background: var(--dul-bg); border-radius: var(--dul-radius); padding: 12px 14px; font-weight: 600; margin: 10px 0; }
+  .callnow a { color: var(--dul-alert); font-size: 1.25rem; white-space: nowrap; }
+  .fielderr { font-size: 0.9375rem; margin: 4px 0 0; }
+  .invalid { border-color: var(--dul-alert) !important; }
+  .confirm { border-left: 4px solid var(--dul-action); background: var(--dul-action-soft); border-radius: 0 var(--dul-radius) var(--dul-radius) 0; padding: 18px; margin: 16px 0; }
+  .confirm .num { font-size: 1.75rem; font-weight: 700; display: block; margin: 4px 0; }
+  .turn { font-size: var(--dul-size-small); font-weight: 600; border-radius: var(--dul-radius-pill); padding: 0 10px; border: 1px solid var(--dul-action); background: var(--dul-action-soft); color: var(--dul-action); }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  .tiles legend { grid-column: 1 / -1; }
+  @media (max-width: 420px) { .tiles { grid-template-columns: 1fr; } }
+  details.req > summary { list-style: none; cursor: pointer; }
+  details.req > summary::-webkit-details-marker { display: none; }
+  details.req > summary .more { color: var(--dul-action); font-size: var(--dul-size-small); white-space: nowrap; }
+  details.req[open] > summary .more { display: none; }
+  .updated { font-size: var(--dul-size-small); font-weight: 600; color: var(--dul-text); text-decoration: underline 2px var(--dul-flame-fill); text-underline-offset: 4px; }
+  .timeline { list-style: none; margin: 10px 0 4px; padding: 0 0 0 14px; border-left: 2px solid var(--dul-line); }
+  .timeline li { margin: 0 0 10px; }
+  .timeline .when { display: block; color: var(--dul-text-muted); font-size: var(--dul-size-small); }
+  #so-what { border-left: 3px solid var(--dul-action); padding-left: 10px; margin: 8px 0; white-space: pre-wrap; word-break: break-word; }
+  #signoff .bar { display: flex; flex-wrap: wrap; gap: var(--dul-space-2); }
+  .timeline .said { border-left: 3px solid var(--dul-action); padding-left: 10px; margin: 4px 0; white-space: pre-wrap; word-break: break-word; }
+  .timeline .yours { border-left-color: var(--dul-line); color: var(--dul-text-muted); }
+  .turn.you { border-color: var(--dul-flame-fill); background: var(--dul-flame-soft); color: var(--dul-text); }
 </style>
 </head>
 <body>
 <header>
   <a class="brand" href="index.html">Dragon Unicorn Labs</a>
+  <div class="header-end">
+    <button class="theme-toggle" type="button" aria-label="Switch to dark mode">
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
 </header>
 <main>
   <p id="loading">Loading…</p>
@@ -67,8 +91,8 @@
     <!-- Client home: two doors. The private link opens here; ...&go=problem opens a door directly. -->
     <div id="home">
       <div class="doors">
-        <button type="button" class="door problem" id="door-problem"><b>Report a problem</b>Something isn't working</button>
-        <button type="button" class="door change" id="door-change"><b>Request a change</b>Something you'd like changed</button>
+        <button type="button" class="door problem" id="door-problem"><b>Report a problem</b><span>Something isn't working</span></button>
+        <button type="button" class="door change" id="door-change"><b>Request a change</b><span>Something you'd like changed</span></button>
       </div>
       <p class="hint">Or <button type="button" class="linkish" id="door-question">ask a question</button>.</p>
     </div>
@@ -89,7 +113,7 @@
         <label><input type="radio" name="started" value="today">Today</label>
         <label><input type="radio" name="started" value="a_while">A while ago</label>
       </div>
-      <p class="hint" id="notyou" hidden>Filled in from your last request on this device. <button type="button" class="linkish" id="notyou-clear">Not you? Clear</button></p>
+      <p class="hint" id="notyou" hidden>Filled in from your last request on this device. <button type="button" class="linkish" data-notyou id="notyou-clear">Not you? Clear</button></p>
       <label class="q" for="p-name">Your name</label>
       <input type="text" id="p-name" autocomplete="name" maxlength="120">
       <p class="fielderr" id="e-name" hidden></p>
@@ -104,6 +128,51 @@
       <p id="p-msg" role="status"></p>
     </form>
     <div id="p-done" class="confirm" hidden></div>
+
+    <!-- Sign-off (C9): the main contact's emailed link (...&signoff=<one-off code>). Opening it records
+         nothing; only Yes or No does. -->
+    <div id="signoff" class="card" hidden>
+      <h2>Can we go ahead?</h2>
+      <p id="so-who"></p>
+      <div class="said" id="so-what"></div>
+      <p class="hint" id="so-needed" hidden></p>
+      <p class="bar"><button type="button" class="primary" id="so-yes">Yes, go ahead</button> <button type="button" class="act" id="so-no">No, don't do this</button></p>
+      <p id="so-msg" role="status"></p>
+    </div>
+    <div id="so-done" class="confirm" hidden></div>
+
+    <!-- Request a change: a clear, complete request the first time. -->
+    <form id="change" class="card" novalidate hidden>
+      <p class="back"><button type="button" class="linkish" data-home>← Back</button></p>
+      <h2>Request a change</h2>
+      <fieldset class="big tiles" id="c-kind" style="border:0;padding:0;margin:0"><legend class="q" style="font-weight:600">What would you like changed?</legend></fieldset>
+      <p class="fielderr" id="e-kind" hidden></p>
+      <label class="q" for="c-desc">Describe it</label>
+      <textarea id="c-desc" maxlength="5000" placeholder="e.g. Mention we're closed Dec 24 to 26"></textarea>
+      <p class="fielderr" id="e-cdesc" hidden></p>
+      <label class="q">When do you need it?</label>
+      <div class="chips" id="c-when">
+        <label><input type="radio" name="needed" value="whenever">Whenever is fine</label>
+        <label><input type="radio" name="needed" value="soon">Soon</label>
+        <label><input type="radio" name="needed" value="by_date">By a date</label>
+      </div>
+      <div id="c-datewrap" hidden><label class="q" for="c-date">Date</label><input type="date" id="c-date" placeholder="YYYY-MM-DD"></div>
+      <p class="fielderr" id="e-when" hidden></p>
+      <p class="hint" id="c-notyou" hidden>Filled in from your last request on this device. <button type="button" class="linkish" data-notyou>Not you? Clear</button></p>
+      <label class="q" for="c-name">Your name</label>
+      <input type="text" id="c-name" autocomplete="name" maxlength="120">
+      <p class="fielderr" id="e-cname" hidden></p>
+      <label class="q" for="c-phone">Best phone number</label>
+      <input type="tel" id="c-phone" autocomplete="tel" maxlength="40">
+      <label class="q" for="c-email">Email</label>
+      <input type="email" id="c-email" autocomplete="email" maxlength="254">
+      <p class="hint">A phone number or an email, so we can get back to you.</p>
+      <p class="fielderr" id="e-creach" hidden></p>
+      <div class="hp" aria-hidden="true"><label for="c-website">Website</label><input type="text" id="c-website" tabindex="-1" autocomplete="off"></div>
+      <p><button type="submit" class="primary" id="c-send">Send</button></p>
+      <p id="c-msg" role="status"></p>
+    </form>
+    <div id="c-done" class="confirm" hidden></div>
 
     <form id="form" class="card" novalidate hidden>
       <p class="back"><button type="button" class="linkish" data-home>← Back</button></p>
@@ -145,10 +214,13 @@
 
     <h2>Your requests</h2>
     <div id="reqs"><p class="hint">None yet.</p></div>
+    <p class="hint"><button type="button" class="linkish" id="past-btn">Past requests</button> (finished more than 60 days ago)</p>
+    <div id="past" hidden></div>
   </div>
 </main>
 <footer>
   <p>Keep this link to yourself: anyone with it can send requests for your business and see their progress. Lost it, or want a new one? Email <a href="mailto:ops@dragonunicornlabs.com">ops@dragonunicornlabs.com</a>.</p>
+  <p>Dragon Unicorn Labs is operated by Benjamin Yeung, a sole proprietor based in Reno, Nevada.</p>
 </footer>
 <script>
 (() => {
@@ -167,7 +239,7 @@
   const day = (iso) => new Date(iso).toLocaleDateString([], { month: "short", day: "numeric" });
   // One request id per form per page load: a double-tapped Send, or going Back and sending the same
   // form again, makes one request; the two forms never share one.
-  const ids = { problem: crypto.randomUUID(), form: crypto.randomUUID() };
+  const ids = { problem: crypto.randomUUID(), change: crypto.randomUUID(), form: crypto.randomUUID() };
 
   function fail(text) { $("loading").hidden = true; $("fail").textContent = text; $("fail").hidden = false; }
 
@@ -177,18 +249,51 @@
     return { status: r.status, j };
   }
 
+  // Each request opens to a short timeline in plain words, oldest first: how it was sent (with their own
+  // words when the desk shares them), each step, our replies, a change's approval and booking, the finish.
+  // It says "we" (Dragon Unicorn Labs), never who did what, and never priority, owner or deadlines.
+  const stamp = (iso) => new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const isToday = (iso) => iso && new Date(iso).toDateString() === new Date().toDateString();
+  const SENT = { client_form: "You sent this from this page", phone_ai: "You called us about this", in_app: "You sent this from the app",
+    staff_form: "We logged this for you", alert: "We spotted this ourselves", import: "We added this for you" };
+  const STEP = { in_progress: "We started work", waiting_on_client: "We need something from you", resolved: "Resolved", closed: "Closed" };
+  function timeline(t) {
+    const items = [{ at: t.created_at, what: SENT[t.source] || "Received", said: t.description, yours: true }];
+    let was = "new", started = false;
+    for (const s of t.steps || []) {
+      const reopened = (was === "resolved" || was === "closed") && s.to !== "resolved" && s.to !== "closed";
+      const what = reopened ? "Opened again" : s.to === "in_progress" ? (started ? "We're back on it" : "We started work") : STEP[s.to];
+      if (s.to === "in_progress") started = true;
+      was = s.to;
+      if (what) items.push({ at: s.at, what });
+    }
+    for (const n of t.notes || []) items.push({ at: n.at, what: n.resolution ? "How we fixed it" : "Dragon Unicorn Labs replied", said: n.note });
+    if (t.signoff_sent_at) items.push({ at: t.signoff_sent_at, what: `We asked ${t.signoff_by || "your main contact"} to confirm` });
+    if (t.signoff_answer) items.push({ at: t.signoff_at, what: `${t.signoff_by || "Your main contact"} ${t.signoff_answer === "yes" ? "said go ahead" : "said not to go ahead"}` });
+    if (t.approved_at) items.push({ at: t.approved_at, what: t.scheduled_for ? `Approved. Booked for ${day(t.scheduled_for)}` : "Approved" });
+    items.sort((a, b) => new Date(a.at) - new Date(b.at));
+    return el("ol", { class: "timeline" }, ...items.map((i) => el("li", {},
+      el("div", {}, el("b", {}, i.what), " ", el("span", { class: "when" }, stamp(i.at))),
+      i.said ? el("div", { class: i.yours ? "said yours" : "said" }, i.said) : null)));
+  }
+  function requestList(list) {
+    return list.map((t) => el("details", { class: "req", open: t.status === "waiting_on_client" },
+      el("summary", {}, el("div", { class: "top" }, el("b", {}, t.number, " ", t.title),
+        el("span", {}, el("span", { class: t.status === "waiting_on_client" ? "turn you" : "turn" }, t.status === "waiting_on_client" ? "We need something from you"
+          : t.status === "resolved" || t.status === "closed" ? t.status_words : t.signoff_answer === "no" ? "Not going ahead for now" : "We're on it"), " ",
+          isToday(t.updated_at) ? el("span", { class: "updated" }, "Updated today") : el("span", { class: "hint" }, day(t.updated_at || t.created_at)))),
+        el("span", { class: "more" }, "Show history")),
+      timeline(t)));
+  }
   function showRequests(list) {
     if (!list.length) return $("reqs").replaceChildren(el("p", { class: "hint" }, "None yet."));
-    $("reqs").replaceChildren(...list.map((t) => el("div", { class: "req" },
-      el("div", { class: "top" }, el("b", {}, t.number, " ", t.title),
-        el("span", {}, el("span", { class: t.status === "waiting_on_client" ? "turn you" : "turn" }, t.status === "waiting_on_client" ? "We need something from you"
-          : t.status === "resolved" || t.status === "closed" ? t.status_words : "We're on it"), " ", el("span", { class: "hint" }, day(t.created_at)))),
-      ...(t.notes || []).map((n) => el("div", { class: "note" }, n.note, el("div", { class: "hint" }, day(n.at)))))));
+    $("reqs").replaceChildren(...requestList(list));
   }
 
   async function load() {
     if (!/^[0-9a-f]{64}$/.test(token)) return fail("This link isn't complete. Please use the full link Dragon Unicorn Labs sent you.");
-    const { status, j } = await post("desk-portal");
+    const signoffCode = new URLSearchParams(location.hash.slice(1)).get("signoff");
+    const { status, j } = await post("desk-portal", signoffCode ? { signoff: signoffCode } : {});
     if (!j.ok) return fail(status === 401 ? "This link isn't valid any more. Ask Dragon Unicorn Labs for a new one." : j.error);
     $("who").textContent = `${j.business} · ${j.product}`;
     $("title").textContent = `Support for ${j.business}`;
@@ -202,14 +307,17 @@
       SAVED = "dul_request_contact_" + Array.from(new Uint8Array(h).slice(0, 8), (x) => x.toString(16).padStart(2, "0")).join("");
       const me = JSON.parse(localStorage.getItem(SAVED) || "null");
       if (me) {
-        $("p-name").value = me.name || ""; $("p-phone").value = me.phone || ""; $("p-email").value = me.email || "";
-        $("notyou").hidden = false;
+        for (const f of ["p", "c"]) { $(`${f}-name`).value = me.name || ""; $(`${f}-phone`).value = me.phone || ""; $(`${f}-email`).value = me.email || ""; }
+        $("notyou").hidden = false; $("c-notyou").hidden = false;
       }
     } catch {}
     if (j.notice) { $("notice").textContent = j.notice; $("notice").hidden = false; }
     $("about").replaceChildren(...j.questions.about.map((a) => el("label", {}, el("input", { type: "radio", name: "about", value: a.value }), a.label)));
     $("impact").replaceChildren(...j.questions.impact.map((a) => el("label", {}, el("input", { type: "radio", name: "impact", value: a.value }), a.label)));
     $("kind").replaceChildren(el("option", { value: "" }, "Choose one"), ...j.questions.request_types.map((r) => el("option", { value: r.name }, r.client_label)));
+    // The kinds of change set up for this product, as big tap buttons, plus "Something else".
+    $("c-kind").append(...j.questions.request_types.map((r) => el("label", {}, el("input", { type: "radio", name: "c-kind", value: r.name }), " ", r.client_label)),
+      el("label", {}, el("input", { type: "radio", name: "c-kind", value: "" }), " Something else"));
     for (const r of document.querySelectorAll("input[name=about]")) r.addEventListener("change", () => {
       $("kindWrap").hidden = r.value !== "change" || !r.checked;
       $("impactWrap").hidden = r.value === "question" && r.checked;
@@ -217,34 +325,79 @@
     showRequests(j.tickets);
     $("loading").hidden = true; $("app").hidden = false;
     const go = new URLSearchParams(location.hash.slice(1)).get("go");
-    if (go === "problem") showProblem(); else if (go === "change" || go === "question") showForm(go); else showHome();
+    if (signoffCode) return showSignoff(signoffCode, j.signoff);
+    if (go === "problem") showProblem(); else if (go === "change") showChange(); else if (go === "question") showForm(go); else showHome();
   }
 
   // ---------------------------------------------------------------- views
   let questions = null;
   let SAVED = null;
   function only(id) {
-    for (const v of ["home", "problem", "form", "p-done", "done"]) $(v).hidden = v !== id;
-    $("again").hidden = id !== "p-done" && id !== "done";
+    for (const v of ["home", "signoff", "so-done", "problem", "change", "form", "p-done", "c-done", "done"]) $(v).hidden = v !== id;
+    $("again").hidden = !["p-done", "c-done", "done", "so-done"].includes(id);
   }
   // After a send that may or may not have arrived, a changed answer is a new request (new id);
   // pressing Send again unchanged is the same request (same id), so it's never made twice.
-  const failed = { problem: false, form: false };
-  for (const f of ["problem", "form"]) for (const ev of ["input", "change"]) $(f).addEventListener(ev, () => { if (failed[f]) { ids[f] = crypto.randomUUID(); failed[f] = false; } });
+  const failed = { problem: false, change: false, form: false };
+  for (const f of ["problem", "change", "form"]) for (const ev of ["input", "change"]) $(f).addEventListener(ev, () => { if (failed[f]) { ids[f] = crypto.randomUUID(); failed[f] = false; } });
   function showHome() { only("home"); }
+  const SO_GONE = "This link has already been used, or has expired. If you still need to answer, reply to our email or call (775) 406-9935.";
+  function showSignoff(code, so) {
+    const forget = () => { const h = new URLSearchParams(location.hash.slice(1)); h.delete("signoff"); history.replaceState(null, "", "#" + h.toString()); };
+    if (!so || so.status !== "open") { forget(); $("so-done").replaceChildren(el("p", {}, SO_GONE)); return only("so-done"); }
+    $("so-who").textContent = `${so.requester ? `${so.requester} asked` : "We were asked"} for this change (${so.number}). As the main contact, can you confirm we should go ahead?`;
+    $("so-what").replaceChildren(el("b", {}, so.title), so.description ? el("div", {}, so.description) : null);
+    if (so.needed_by && !/\bNeeded:/.test(so.description || "")) { $("so-needed").textContent = `Needed by ${new Date(so.needed_by + "T12:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}.`; $("so-needed").hidden = false; }
+    only("signoff");
+    const answer = async (a) => {
+      $("so-yes").disabled = $("so-no").disabled = true; $("so-msg").textContent = "Sending…"; $("so-msg").className = "";
+      try {
+        const { j } = await post("desk-portal", { signoff: code, answer: a });
+        if (!j.ok) throw new Error();
+        forget();
+        if (j.signoff?.status !== "done") { $("so-done").replaceChildren(el("p", {}, SO_GONE)); return only("so-done"); }
+        $("so-done").replaceChildren(el("div", {}, a === "yes" ? "Thanks. We'll go ahead with" : "Thanks. We won't go ahead with"), el("span", { class: "num" }, so.number),
+          el("p", {}, a === "yes" ? "We'll confirm the details and give you a date." : "We've noted your answer and won't start this. Reply to our email if you'd like to talk it through."));
+        only("so-done");
+        showRequests(j.tickets);
+      } catch {
+        $("so-msg").textContent = "That didn't go through. Please try again in a minute."; $("so-msg").className = "err";
+        $("so-yes").disabled = $("so-no").disabled = false;
+      }
+    };
+    $("so-yes").onclick = () => answer("yes");
+    $("so-no").onclick = () => answer("no");
+  }
   function showProblem() { only("problem"); $("p-impact").querySelector("input")?.focus(); }
+  function showChange() { only("change"); $("c-kind").querySelector("input")?.focus(); }
   function showForm(about) {
     only("form");
     const r = document.querySelector(`input[name=about][value=${about}]`);
     if (r) { r.checked = true; r.dispatchEvent(new Event("change")); }
   }
   $("door-problem").addEventListener("click", showProblem);
-  $("notyou-clear").addEventListener("click", () => {
-    for (const id of ["p-name", "p-phone", "p-email"]) $(id).value = "";
+  for (const b of document.querySelectorAll("[data-notyou]")) b.addEventListener("click", () => {
+    for (const f of ["p", "c"]) for (const k of ["name", "phone", "email"]) $(`${f}-${k}`).value = "";
     try { if (SAVED) localStorage.removeItem(SAVED); } catch {}
-    $("notyou").hidden = true; $("p-name").focus();
+    $("notyou").hidden = true; $("c-notyou").hidden = true;
+    (b.closest("form").id === "change" ? $("c-name") : $("p-name")).focus();
   });
-  $("door-change").addEventListener("click", () => showForm("change"));
+  $("door-change").addEventListener("click", showChange);
+  // The picker offers today to a year ahead, the range the desk accepts.
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  $("c-date").min = ymd(new Date()); $("c-date").max = ymd(new Date(Date.now() + 365 * 864e5));
+  for (const r of document.querySelectorAll("input[name=needed]")) r.addEventListener("change", () => { $("c-datewrap").hidden = !(r.checked && r.value === "by_date"); });
+  // Past requests: asked for only when wanted.
+  $("past-btn").addEventListener("click", async () => {
+    $("past-btn").disabled = true;
+    try {
+      const { j } = await post("desk-portal", { past: true });
+      if (!j.ok) throw new Error(j.error || "That didn't load.");
+      $("past").replaceChildren(...(j.tickets.length ? requestList(j.tickets) : [el("p", { class: "hint" }, "Nothing older than 60 days.")]));
+      $("past").hidden = false;
+    } catch (err) { $("past").replaceChildren(el("p", { class: "err" }, "Past requests didn't load. Try again in a minute.")); $("past").hidden = false; }
+    finally { $("past-btn").disabled = false; }
+  });
   $("door-question").addEventListener("click", () => showForm("question"));
   for (const b of document.querySelectorAll("[data-home]")) b.addEventListener("click", showHome);
 
@@ -304,6 +457,55 @@
     } finally { $("p-send").disabled = false; }
   });
 
+  // ---------------------------------------------------------------- Request a change
+  const reachErr = (phone, email) => !phone && !email ? "Add a phone number or an email."
+    : email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Check your email address."
+    : phone && phone.replace(/\D/g, "").length < 10 ? "Check your phone number, with the area code." : "";
+  $("change").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const kind = document.querySelector("input[name=c-kind]:checked");
+    const needed = document.querySelector("input[name=needed]:checked")?.value;
+    const date = $("c-date").value;
+    const name = $("c-name").value.trim(), phone = $("c-phone").value.trim(), email = $("c-email").value.trim();
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const errs = [
+      fieldErr("e-kind", [], kind ? "" : "Choose what you'd like changed, or Something else."),
+      fieldErr("e-cdesc", $("c-desc"), $("c-desc").value.trim() ? "" : "Describe the change you'd like."),
+      fieldErr("e-when", $("c-date"), !needed ? "Choose when you need it."
+        : needed === "by_date" && !date ? "Pick the date you need it by."
+        : needed === "by_date" && !/^\d{4}-\d{2}-\d{2}$/.test(date) ? "Write the date as YYYY-MM-DD, or pick it from the calendar."
+        : needed === "by_date" && new Date(date + "T00:00") < today ? "Pick today or a later date."
+        : needed === "by_date" && date > $("c-date").max ? "Pick a date within the next year." : ""),
+      fieldErr("e-cname", $("c-name"), name ? "" : "Add your name."),
+      fieldErr("e-creach", [$("c-phone"), $("c-email")], reachErr(phone, email)),
+    ].filter(Boolean);
+    if (errs.length) { errs[0].scrollIntoView({ block: "center" }); $("c-msg").textContent = ""; return; }
+    const body = { source: "client_form", about: "change", description: $("c-desc").value, needed, idempotency_key: ids.change,
+      contact: { name, phone: phone || null, email: email || null }, website: $("c-website").value };
+    if (kind.value) body.request_type = kind.value;
+    if (needed === "by_date") body.needed_date = date;
+    $("c-send").disabled = true; $("c-msg").textContent = "Sending…"; $("c-msg").className = "";
+    try {
+      let res;
+      try { res = await post("desk-intake", body); }
+      catch { throw new Error("We couldn't reach Dragon Unicorn Labs. Check your connection and press Send again."); }
+      const { status, j } = res;
+      if (!j.ok) throw new Error(status === 429 ? "Too many requests just now. Please wait a few minutes and press Send again."
+        : status === 400 ? "Something in the form needs another look: check your answers, email and phone, then press Send again."
+        : status === 401 ? "This link isn't valid any more. Ask Dragon Unicorn Labs for a new one."
+        : "That didn't go through. Please press Send again in a minute.");
+      try { if (SAVED) localStorage.setItem(SAVED, JSON.stringify({ name, phone, email })); } catch {}
+      $("c-done").replaceChildren(el("div", {}, "Thanks, we've got it. Your request number is"), el("span", { class: "num" }, j.ticket?.number || ""),
+        el("p", {}, "We'll confirm the details and give you a date. Some changes need Ben's sign-off first."));
+      only("c-done");
+      const again = await post("desk-portal");
+      if (again.j.ok) showRequests(again.j.tickets);
+    } catch (err) {
+      failed.change = true;
+      $("c-msg").textContent = err.message; $("c-msg").className = "err";
+    } finally { $("c-send").disabled = false; }
+  });
+
   $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const about = document.querySelector("input[name=about]:checked")?.value;
@@ -352,11 +554,12 @@
 
   // A fresh form (and a fresh request id) for the next request.
   $("again").addEventListener("click", () => {
-    const h = new URLSearchParams(location.hash.slice(1)); h.delete("go");
+    const h = new URLSearchParams(location.hash.slice(1)); h.delete("go"); h.delete("signoff");
     history.replaceState(null, "", "#" + h.toString()); location.reload();
   });
   load().catch(() => fail("Something went wrong. Try again in a minute."));
 })();
 </script>
+<script src="theme.js?v=20261211"></script>
 </body>
 </html>
