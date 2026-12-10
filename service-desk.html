@@ -68,6 +68,13 @@
       <button data-view="kb">KB</button>
       <button data-view="new">+ New</button>
       <select id="product" aria-label="Product"><option value="">All products</option></select>
+      <select id="type" aria-label="Type">
+        <option value="">All types</option>
+        <option value="incident">Incidents</option>
+        <option value="request">Requests</option>
+        <option value="problem">Problems</option>
+        <option value="change">Changes</option>
+      </select>
     </div>
     <section id="list"></section>
     <section id="detail" hidden></section>
@@ -168,8 +175,10 @@
   async function loadList() {
     $("list").replaceChildren(el("p", { class: "small" }, "Loading…"));
     try {
-      const { tickets } = await staff("list", { view, product: $("product").value || null });
-      if (!tickets.length) return $("list").replaceChildren(el("p", {}, view === "mine" ? "Nothing assigned to you. 🎉" : view === "done" ? "Nothing resolved yet." : "No open tickets."));
+      const type = $("type").value || null;
+      const { tickets } = await staff("list", { view, product: $("product").value || null, type });
+      if (!tickets.length) return $("list").replaceChildren(el("p", {}, type ? `No ${view === "done" ? "finished" : "open"} ${$("type").selectedOptions[0].textContent.toLowerCase()}${view === "mine" ? " assigned to you" : ""}.`
+        : view === "mine" ? "Nothing assigned to you. 🎉" : view === "done" ? "Nothing resolved yet." : "No open tickets."));
       $("list").replaceChildren(...tickets.map((t) => el("button", { class: `ticket ${t.sla_stage}`, onclick: () => openTicket(t.id) },
         el("div", { class: "top" },
           el("span", {}, el("span", { class: `pill ${t.priority}` }, t.priority), " ", t.number, " · ", t.product),
@@ -192,6 +201,16 @@
     const status = el("select", { id: "f-status" }, ...["new", "in_progress", "waiting_on_client", "resolved", "closed"].map((s) => opt(s, s.replaceAll("_", " "), t.status)));
     const priority = el("select", { id: "f-priority" }, ...["P1", "P2", "P3", "P4"].map((p) => opt(p, p, t.priority)));
     const owner = el("select", { id: "f-owner" }, opt("", "Nobody", t.assignee_id || ""), ...people.map((p) => opt(p.id, p.name, t.assignee_id)));
+    // "Part of": the problem or incident this ticket belongs under. The list fills in once the
+    // product's open problems and incidents arrive; the current parent is always there, even if closed.
+    const children = d.children || [];
+    const parent = el("select", { id: "f-parent" }, opt("", "Not part of another ticket", t.parent_id || ""),
+      t.parent_id ? opt(t.parent_id, `${t.parent_number} · ${t.parent_type} · ${t.parent_title}`, t.parent_id) : null);
+    staff("options", { product: t.product_slug }).then(({ open_tickets }) => {
+      const skip = new Set([t.id, t.parent_id, ...children.map((c) => c.id)]);
+      parent.append(...open_tickets.filter((x) => !skip.has(x.id) && (!t.organization_id || x.organization_id === t.organization_id))
+        .map((x) => opt(x.id, `${x.number} · ${x.type} · ${x.title}`, t.parent_id)));
+    }).catch(() => {});
     const note = el("textarea", { id: "f-note", placeholder: "Add a note (optional)" });
     const vis = el("select", { id: "f-vis" }, opt("internal", "Internal note", "internal"), opt("customer", "Client can see this", ""));
     const resolution = el("textarea", { id: "f-resolution", placeholder: "What was done, in words for the client" });
@@ -208,6 +227,7 @@
       if (status.value !== t.status) body.status = status.value;
       if (priority.value !== t.priority) body.priority = priority.value;
       if ((owner.value || null) !== (t.assignee_id || null)) body.assignee_id = owner.value || null;
+      if ((parent.value || null) !== (t.parent_id || null)) body.parent_id = parent.value || null;
       if (note.value.trim()) { body.note = note.value.trim(); body.visibility = vis.value; }
       if ((status.value === "resolved" || status.value === "closed") && t.status !== "resolved" && t.status !== "closed") body.resolution_note = resolution.value.trim();
       if (Object.keys(body).length === 1) return say("Nothing to save.");
@@ -240,10 +260,18 @@
         el("div", {}, t.approved_by ? `Approved by ${t.approved_by} ${when(t.approved_at)}` : t.risk === "high" ? "Needs Ben's approval before it goes ahead." : "Low risk: pre-approved."),
         !t.approved_by && t.risk === "high" && me.can_approve_changes ? el("button", { class: "primary", onclick: async () => {
           try { await staff("approve", { id: t.id }); openTicket(t.id); } catch (e) { say(e.message, "err"); } } }, "Approve this change") : null) : null,
+      t.parent_id ? el("p", { id: "parent-link" }, el("b", {}, "Part of: "), el("button", { class: "plain", onclick: () => openTicket(t.parent_id) },
+        `${t.parent_number} · ${t.parent_type} · ${(t.parent_status || "").replaceAll("_", " ")} · ${t.parent_title}`)) : null,
+      children.length ? el("div", { id: "linked" },
+        el("h2", {}, `Linked tickets (${children.length})`),
+        ...children.map((c) => el("button", { class: "ticket", onclick: () => openTicket(c.id) },
+          el("div", { class: "top" }, el("span", {}, el("span", { class: `pill ${c.priority}` }, c.priority), " ", c.number, " · ", c.type), el("span", {}, c.status.replaceAll("_", " "))),
+          el("div", { class: "title" }, c.title)))) : null,
       el("div", { class: "row" },
         el("div", {}, el("label", { for: "f-status" }, "Status"), status),
         el("div", {}, el("label", { for: "f-priority" }, "Priority"), priority)),
       el("label", { for: "f-owner" }, "Owner"), owner,
+      el("label", { for: "f-parent" }, "Part of (problem or incident)"), parent,
       el("label", { for: "f-note" }, "Note"), note, vis, resWrap,
       el("p", {}, el("button", { class: "primary", onclick: save }, "Save")),
       el("div", { class: "bar" }, kbPick,
@@ -390,6 +418,7 @@
   $("signout").addEventListener("click", signOut);
   for (const b of document.querySelectorAll(".tabs button")) b.addEventListener("click", () => setView(b.dataset.view));
   $("product").addEventListener("change", render);
+  $("type").addEventListener("change", render);
   window.addEventListener("hashchange", show);
   show();
 })();
