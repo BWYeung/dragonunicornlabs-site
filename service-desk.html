@@ -145,7 +145,7 @@
     const body = el("tbody");
     const box = el("details", { class: "prio-help" }, el("summary", {}, "What the priorities mean"),
       el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Priority"), el("th", {}, "Meaning"), el("th", {}, "Reply within"), el("th", {}, "Fix within"))), body),
-      el("p", { class: "small" }, "Business hours are 9 a.m. to 5 p.m. Pacific, Monday to Friday; 24/7 counts every hour. ",
+      el("p", { class: "small" }, "Times count business hours only, 9 a.m. to 5 p.m. Pacific, Monday to Friday (a P1 sent Friday at 4:30 p.m. is due a reply Monday by 9:30 a.m.). ",
         "Waiting on the client pauses the clock. Changing the priority recalculates the due times from when the ticket was created."),
       el("p", { class: "small" }, "Left blank on a new ticket, the desk picks it: a question is P4 (unless you set the Type yourself); otherwise the impact answer decides ",
         "(It's down → P1, Something important is wrong → P2, Small issue → P3, No rush → P4); with no impact answer, the request type's default; otherwise P3. ",
