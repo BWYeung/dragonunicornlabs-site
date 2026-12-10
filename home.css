@@ -226,3 +226,8 @@ footer a { color: var(--dul-text-muted); }
 /* Emphasis: the one phrase in a muted line that must jump out. Full-strength text, bold,
    with a Flame underline (Flame is a highlight mark, never text colour). At most one per block. */
 .em { color: var(--dul-text); font-weight: 600; text-decoration: underline; text-decoration-color: var(--dul-flame-fill); text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-skip-ink: auto; }
+
+/* Hero: the DUL mark (dragon and unicorn, digital version) right after "Labs", one letter tall, so the
+   Labs row is about as wide as Dragon and Unicorn and the name block reads as an even column (Ben,
+   2026-12-10). Decorative: alt="" keeps the heading read as "Dragon Unicorn Labs". */
+.name-row .labs-mark { display: inline-block; height: 1em; width: auto; margin-left: .14em; vertical-align: -0.1em; }
