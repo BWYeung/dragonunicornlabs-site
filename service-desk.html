@@ -40,6 +40,10 @@
   #msg { margin: 8px 0; min-height: 1.4em; }
   #msg.err { color: #b42318; } #msg.ok { color: #1e6b3a; }
   details summary { cursor: pointer; color: var(--accent); margin-top: 12px; }
+  .prio-help { margin-top: 6px; }
+  .prio-help summary { margin-top: 0; font-size: 14px; }
+  .prio-help table { border-collapse: collapse; font-size: 14px; margin: 6px 0; width: 100%; }
+  .prio-help th, .prio-help td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -111,6 +115,50 @@
   } }, "Copy");
   const when = (iso) => iso ? new Date(iso).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
 
+  // ---------------------------------------------------------------- priorities
+  // What each priority means. The times come from the desk itself (desk-staff "me" → sla_targets), so
+  // the page can never show times the desk doesn't enforce. The meanings match the impact answers
+  // clients pick (the desk's questions.ts), and the impact choices below use the clients' own words.
+  const PRIORITIES = ["P1", "P2", "P3", "P4"];
+  const SHORT = { P1: "Down", P2: "Important problem", P3: "Small issue or change", P4: "No rush or question" };
+  const MEANING = { P1: "Down: they can't use it at all", P2: "It works, but something important is wrong",
+    P3: "A small issue, or a change they'd like soon", P4: "No rush, or a question" };
+  const IMPACTS = [["down", "It's down / I can't use it at all"], ["important_wrong", "It works but something important is wrong"],
+    ["small", "Small issue or a change we'd like soon"], ["no_rush", "No rush"]];
+  let slaTargets = [];
+  const span = (min, clock) => clock === "24x7"
+    ? (min < 60 ? `${min} min` : `${min / 60} h`)
+    : min < 480 ? `${min / 60} business h` : `${min / 480} business day${min === 480 ? "" : "s"}`;
+  const targetOf = (p, product) => slaTargets.find((s) => s.priority === p && s.product === product)
+    || slaTargets.find((s) => s.priority === p && !s.product);
+  function priorityLabel(p, product) {
+    const s = targetOf(p, product);
+    if (!s) return `${p} · ${SHORT[p]}`;
+    return `${p} · ${SHORT[p]} · reply ${span(s.respond_minutes, s.clock)}, fix ${span(s.resolve_minutes, s.clock)}${s.clock === "24x7" ? ", 24/7" : ""}`;
+  }
+  // Relabels a priority picker's P1–P4 options for one product (the blank option is left as it is).
+  function labelPriorities(sel, product) {
+    for (const o of sel.options) if (PRIORITIES.includes(o.value)) o.textContent = priorityLabel(o.value, product);
+  }
+  // "What the priorities mean": the table under each priority picker. Its rows follow the product shown.
+  function priorityHelp(product) {
+    const body = el("tbody");
+    const box = el("details", { class: "prio-help" }, el("summary", {}, "What the priorities mean"),
+      el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Priority"), el("th", {}, "Meaning"), el("th", {}, "Reply within"), el("th", {}, "Fix within"))), body),
+      el("p", { class: "small" }, "Business hours are 9 a.m. to 5 p.m. Pacific, Monday to Friday; 24/7 counts every hour. ",
+        "Waiting on the client pauses the clock. Changing the priority recalculates the due times from when the ticket was created."),
+      el("p", { class: "small" }, "Left blank on a new ticket, the desk picks it: a question is P4 (unless you set the Type yourself); otherwise the impact answer decides ",
+        "(It's down → P1, Something important is wrong → P2, Small issue → P3, No rush → P4); with no impact answer, the request type's default; otherwise P3. ",
+        "Picking a priority yourself overrides all of these."));
+    box.show = (prod) => body.replaceChildren(...PRIORITIES.map((p) => {
+      const s = targetOf(p, prod);
+      const t = (m) => s ? span(m, s.clock) + (s.clock === "24x7" ? " (24/7)" : "") : "?";
+      return el("tr", {}, el("td", {}, el("b", {}, p)), el("td", {}, MEANING[p]), el("td", {}, t(s?.respond_minutes)), el("td", {}, t(s?.resolve_minutes)));
+    }));
+    box.show(product);
+    return box;
+  }
+
   // ---------------------------------------------------------------- sign-in (Supabase Auth REST)
   let session = null;
   try { session = JSON.parse(localStorage.getItem(KEY)); } catch { session = null; }
@@ -153,7 +201,7 @@
     if (!me) {
       try {
         const j = await staff("me");
-        me = j.me; products = j.products; people = j.staff;
+        me = j.me; products = j.products; people = j.staff; slaTargets = j.sla_targets || [];
         $("product").replaceChildren(el("option", { value: "" }, "All products"), ...products.map((p) => el("option", { value: p.slug }, p.name)));
       } catch (e) { say(e.message, "err"); return; }
     }
@@ -199,7 +247,7 @@
     history.replaceState(null, "", "#" + t.number);
     const opt = (v, label, cur) => el("option", { value: v, selected: v === cur }, label);
     const status = el("select", { id: "f-status" }, ...["new", "in_progress", "waiting_on_client", "resolved", "closed"].map((s) => opt(s, s.replaceAll("_", " "), t.status)));
-    const priority = el("select", { id: "f-priority" }, ...["P1", "P2", "P3", "P4"].map((p) => opt(p, p, t.priority)));
+    const priority = el("select", { id: "f-priority" }, ...PRIORITIES.map((p) => opt(p, priorityLabel(p, t.product_slug), t.priority)));
     const owner = el("select", { id: "f-owner" }, opt("", "Nobody", t.assignee_id || ""), ...people.map((p) => opt(p.id, p.name, t.assignee_id)));
     // "Part of": the problem or incident this ticket belongs under. The list fills in once the
     // product's open problems and incidents arrive; the current parent is always there, even if closed.
@@ -270,6 +318,7 @@
       el("div", { class: "row" },
         el("div", {}, el("label", { for: "f-status" }, "Status"), status),
         el("div", {}, el("label", { for: "f-priority" }, "Priority"), priority)),
+      priorityHelp(t.product_slug),
       el("label", { for: "f-owner" }, "Owner"), owner,
       el("label", { for: "f-parent" }, "Part of (problem or incident)"), parent,
       el("label", { for: "f-note" }, "Note"), note, vis, resWrap,
@@ -328,7 +377,15 @@
       phone = el("input", { id: "n-phone", type: "tel", placeholder: "Phone" });
     const type = el("select", { id: "n-type" }, el("option", { value: "" }, "From 'what's this about'"),
       ...["incident", "request", "problem", "change"].map((x) => el("option", { value: x }, x)));
-    const priority = el("select", { id: "n-priority" }, el("option", { value: "" }, "From impact / request type"), ...["P1", "P2", "P3", "P4"].map((p) => el("option", { value: p }, p)));
+    // The impact question, in the clients' own words; it sets the priority unless one is picked below.
+    const impact = el("select", { id: "n-impact" }, el("option", { value: "" }, "Not asked (request type's default, else P3)"),
+      ...IMPACTS.map(([v, label]) => el("option", { value: v }, label)));
+    const impactWrap = el("div", {}, el("label", { for: "n-impact" }, "How much is it affecting them?"), impact);
+    about.addEventListener("change", () => { impactWrap.hidden = about.value === "question"; });
+    const priority = el("select", { id: "n-priority" }, el("option", { value: "" }, "From impact / request type"), ...PRIORITIES.map((p) => el("option", { value: p }, p)));
+    labelPriorities(priority, productSel.value);
+    const help = priorityHelp(productSel.value);
+    productSel.addEventListener("change", () => { labelPriorities(priority, productSel.value); help.show(productSel.value); });
     const service = el("select", { id: "n-service" }), rtype = el("select", { id: "n-rtype" }), parent = el("select", { id: "n-parent" });
     const risk = el("select", { id: "n-risk" }, el("option", { value: "low" }, "Low (pre-approved)"), el("option", { value: "high" }, "High (needs Ben)"));
     const rollback = el("textarea", { id: "n-rollback", placeholder: "How to undo it" });
@@ -362,11 +419,16 @@
       if (!c) { externalRef = null; return; }
       // A call stands alone: clear any business or contact picked before, so one client's call can never
       // be filed under another. Choose the caller's business again if they're a client.
-      if (productSel.value !== "ai-receptionist") { productSel.value = "ai-receptionist"; loadOptions(); }
+      if (productSel.value !== "ai-receptionist") {
+        // Set in code, so no change event: relabel the priorities for the new product here too.
+        productSel.value = "ai-receptionist"; loadOptions();
+        labelPriorities(priority, productSel.value); help.show(productSel.value);
+      }
       org.value = ""; contact.value = "";
       // What the call was about comes first (it becomes the ticket's title); the call reference last.
       desc.value = `${c.summary}\n\nFrom call ${c.call_id} on ${when(c.at)}${c.business ? ` (${c.business})` : ""}.`;
       if (c.urgent) about.value = "not_working";
+      impactWrap.hidden = about.value === "question";
       name.value = c.caller_name || ""; email.value = c.caller_email || ""; phone.value = c.callback_number || "";
       name.closest("details").open = true;
       externalRef = c.call_id;
@@ -380,9 +442,11 @@
       el("div", { class: "row" }, el("div", {}, el("label", { for: "n-org" }, "Business"), org), el("div", {}, el("label", { for: "n-contact" }, "Contact"), contact)),
       el("details", {}, el("summary", {}, "New contact"), el("div", { class: "row" }, name, email), phone),
       el("label", { for: "n-about" }, "What's this about?"), about,
+      impactWrap,
       el("label", { for: "n-desc" }, "Description"), desc,
       el("details", {}, el("summary", {}, "More fields"),
         el("div", { class: "row" }, el("div", {}, el("label", { for: "n-type" }, "Type"), type), el("div", {}, el("label", { for: "n-priority" }, "Priority"), priority)),
+        help,
         el("label", { for: "n-service" }, "Service"), service, el("label", { for: "n-rtype" }, "Request type"), rtype,
         el("label", { for: "n-parent" }, "Part of (problem or incident)"), parent, changeBox),
       el("p", {}, el("button", { class: "primary", type: "submit" }, "Create ticket")),
@@ -392,6 +456,7 @@
       const body = { source: "staff_form", product: productSel.value, description: desc.value, idempotency_key: idem };
       if (type.value) body.type = type.value; else body.about = about.value;
       if (priority.value) body.priority = priority.value;
+      if (impact.value && !impactWrap.hidden) body.impact = impact.value;
       if (org.value) body.organization_id = org.value;
       if (contact.value) body.contact_id = contact.value;
       else if (name.value || email.value || phone.value) body.contact = { name: name.value || null, email: email.value || null, phone: phone.value || null };
