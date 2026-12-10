@@ -222,3 +222,7 @@ footer a { color: var(--dul-text-muted); }
   .hero-name h1.name-replay .name-row:nth-child(2),
   .hero-name h1.name-replay .name-row:nth-child(3) { animation-delay: 0.3s; }
 }
+
+/* Emphasis: the one phrase in a muted line that must jump out. Full-strength text, bold,
+   with a Flame underline (Flame is a highlight mark, never text colour). At most one per block. */
+.em { color: var(--dul-text); font-weight: 600; text-decoration: underline; text-decoration-color: var(--dul-flame-fill); text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-skip-ink: auto; }
