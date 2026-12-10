@@ -41,7 +41,7 @@ li { margin-bottom: var(--dul-space-1); }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--dul-space-3); }
 .cards .card { margin: 0; max-width: none; }
 .feature.band-next::before { background: var(--dul-band-3); }
-.tag-neutral { background: var(--dul-bg); color: var(--dul-text-muted); border-color: var(--dul-text-muted); }
+.tag.tag-neutral { background: var(--dul-bg); color: var(--dul-text-muted); border-color: var(--dul-text-muted); }
 
 /* Boxes (setup form, example texts). */
 .card { background: var(--dul-surface); color: var(--dul-text); border: 1px solid var(--dul-line); border-radius: var(--dul-radius); padding: var(--dul-space-4); margin: var(--dul-space-3) 0; max-width: var(--dul-measure); }
