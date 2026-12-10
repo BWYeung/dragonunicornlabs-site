@@ -1,0 +1,110 @@
+/* COPY for dragonunicornlabs.com. Source of truth: Dropbox, Projects/Dragon-Unicorn-Labs/design-system/tokens.css. Update there, then copy here. */
+/* Dragon Unicorn Labs — design tokens (v1.0, 2026-12-09)
+   The only file in this folder that holds colour values. Pages use the role tokens
+   (--dul-text, --dul-action, --dul-band-*, --dul-chart-* ...), never the brand constants or a hex value.
+   Palette: Sanzo Wada, four-colour combination (sanzocolors.com/colors-4, 95th on the page; Wada combination 335, p. 244),
+   chosen by Ben 2026-12-09. Neutrals are tints and shades of Slate; dark-mode accents are
+   lighter tints of the same hues. Contrast figures are in tokens.md. */
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+:root {
+  /* Brand constants (Wada's four). Same in light and dark. Reference only. */
+  --dul-slate: #34454C;        /* Slate Color  */
+  --dul-violet: #4F4086;       /* Violet       */
+  --dul-flame: #F99D1B;        /* Yellow Orange */
+  --dul-vandyke: #82241F;      /* Vandyke Red  */
+
+  /* Secondary palette (W3, Wada, 34th on the page; combination 274, p. 183; Ben 2026-12-09). Graphics only:
+     charts, illustration, icons, section bands, display type 24px and up.
+     Never small text, and no small text placed on them. */
+  --dul-peach: #F15A30;        /* Peach Red    */
+  --dul-mauve: #9A72AA;        /* Light Mauve  */
+  --dul-olympic: #5A82B3;      /* Olympic Blue */
+  --dul-citrine: #8B835B;      /* Dark Citrine */
+
+  /* Bands: W3 fills for card top bands, section bands and deck dividers. */
+  --dul-band-1: var(--dul-peach);
+  --dul-band-2: var(--dul-olympic);
+  --dul-band-3: var(--dul-mauve);
+  --dul-band-4: var(--dul-citrine);
+
+  /* Chart series, in order. Flame is left out: it is under 3:1 on white. */
+  --dul-chart-1: var(--dul-violet);
+  --dul-chart-2: var(--dul-peach);
+  --dul-chart-3: var(--dul-olympic);
+  --dul-chart-4: var(--dul-citrine);
+  --dul-chart-5: var(--dul-mauve);
+
+  /* Role tokens — light (default) */
+  color-scheme: light;
+  --dul-bg: #FFFFFF;
+  --dul-surface: #F3F5F6;
+  --dul-line: #DCE2E4;
+  --dul-text: var(--dul-slate);
+  --dul-text-muted: #5E6E74;
+  --dul-action: var(--dul-violet);          /* buttons, links, focus */
+  --dul-on-action: #FFFFFF;
+  --dul-action-soft: #ECE9F5;               /* violet tint behind violet text */
+  --dul-flame-fill: var(--dul-flame);       /* highlight marks; never text on light */
+  --dul-flame-soft: #FDEBD0;                /* flame tint behind slate text */
+  --dul-on-flame: var(--dul-slate);
+  --dul-alert: var(--dul-vandyke);          /* errors, warnings, rare emphasis */
+
+  /* Type */
+  --dul-font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --dul-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --dul-size-display: clamp(2.25rem, 5vw, 3.25rem);
+  --dul-size-h1: 2rem;
+  --dul-size-h2: 1.375rem;
+  --dul-size-h3: 1.125rem;
+  --dul-size-body: 1.0625rem;
+  --dul-size-small: 0.875rem;
+  --dul-leading: 1.6;
+  --dul-leading-tight: 1.15;
+
+  /* Shape and space */
+  --dul-radius: 10px;
+  --dul-radius-pill: 999px;
+  --dul-space-1: 4px;
+  --dul-space-2: 8px;
+  --dul-space-3: 16px;
+  --dul-space-4: 24px;
+  --dul-space-5: 40px;
+  --dul-space-6: 64px;
+  --dul-measure: 760px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --dul-bg: #141C1F;
+    --dul-surface: #1D272B;
+    --dul-line: #2E3B40;
+    --dul-text: #E6EBED;
+    --dul-text-muted: #9AA8AD;
+    --dul-action: #B3A8E6;
+    --dul-on-action: #141C1F;
+    --dul-action-soft: #2A2547;
+    --dul-flame-soft: #3A2A12;
+    --dul-on-flame: #141C1F;
+    --dul-alert: #E8897F;
+    --dul-chart-1: var(--dul-action);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --dul-bg: #141C1F;
+  --dul-surface: #1D272B;
+  --dul-line: #2E3B40;
+  --dul-text: #E6EBED;
+  --dul-text-muted: #9AA8AD;
+  --dul-action: #B3A8E6;
+  --dul-on-action: #141C1F;
+  --dul-action-soft: #2A2547;
+  --dul-flame-soft: #3A2A12;
+  --dul-on-flame: #141C1F;
+  --dul-alert: #E8897F;
+  --dul-chart-1: var(--dul-action);
+}
