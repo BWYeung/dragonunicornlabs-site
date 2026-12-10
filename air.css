@@ -1,0 +1,112 @@
+/* AI Receptionist "How it works" mockup, 2026-12-09. Page rules only; shared rules stay in mock.css.
+   Dark only. The one bold moment is the missed-calls figure; everything else stays quiet. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.air .top nav a { color: var(--dul-text-muted); text-decoration: none; font-weight: 500; }
+.air .top nav a:hover { color: var(--dul-action); }
+
+/* Picker: outlined pills; the pressed one fills with the action colour. */
+.picker { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 32px; }
+.picker button { font: 600 1rem/1 var(--dul-font); min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--dul-line); background: none; color: var(--dul-text); cursor: pointer; }
+.picker button:hover { border-color: var(--dul-action); color: var(--dul-action); }
+.picker button[aria-pressed="true"] { background: var(--dul-action); border-color: var(--dul-action); color: var(--dul-on-action); }
+.picker button:focus-visible { outline: 3px solid var(--dul-action); outline-offset: 3px; }
+
+/* The problem: the story line, then the visitor works out the cost. */
+.air-problem { padding-block: 32px 88px; }
+.air-problem .product { margin: 0 0 20px; font-weight: 600; color: var(--dul-flame); }
+.story-line { font-size: clamp(2rem, 5vw, 3.75rem); font-weight: 800; line-height: 1.06; letter-spacing: -0.035em; margin: 0 0 56px; max-width: 20ch; }
+/* The sum, set like a maths problem: calls on top, job value under it with a times sign, a rule
+   under both, and the total to the right. On a phone the total drops under the sum. */
+.cost { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px 48px; align-items: center; padding-top: 40px; border-top: 1px solid var(--dul-line); }
+.sum { display: grid; grid-template-columns: 1.75rem 1.25rem 9rem auto; align-items: center; gap: 14px 8px; padding-bottom: 18px; border-bottom: 3px solid var(--dul-text); }
+.sum-row { display: contents; }
+.sum .op, .sum .unit { font: 700 1.75rem/1 var(--dul-font); color: var(--dul-text-muted); text-align: center; }
+.sum input { font: 700 1.75rem/1 var(--dul-font); width: 100%; min-height: 56px; padding: 0 14px; text-align: right; background: var(--dul-surface); color: var(--dul-text); border: 1px solid var(--dul-line); border-radius: 12px; -moz-appearance: textfield; }
+.sum input::-webkit-outer-spin-button, .sum input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.sum input:focus-visible { outline: 3px solid var(--dul-action); outline-offset: 2px; border-color: var(--dul-action); }
+.sum label { font-size: 1.0625rem; color: var(--dul-text-muted); padding-left: 10px; }
+.total { border-left: 1px solid var(--dul-line); padding-left: 40px; }
+.total p { margin: 0; }
+.per-week { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; font-size: clamp(1.25rem, 2.4vw, 1.75rem); color: var(--dul-text-muted); line-height: 1.1; }
+.per-week strong { white-space: nowrap; font-size: clamp(2.5rem, 5.5vw, 4.5rem); line-height: 1; letter-spacing: -0.04em; font-weight: 800; color: var(--dul-flame); }
+.per-month { margin-top: 14px !important; font-size: clamp(1.0625rem, 1.8vw, 1.25rem); max-width: 34ch; }
+.cost-note { grid-column: 1 / -1; margin: 0; font-size: 0.9375rem; color: var(--dul-text-muted); }
+
+/* The call, one card per moment: words on the left, the call on the right. */
+.air-step { min-height: 88vh; display: flex; align-items: center; padding-block: 72px; border-top: 1px solid var(--dul-line); }
+.air-step > .wrap { width: 100%; }
+.step-grid { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 56px; align-items: center; }
+.step-text h2 { font-size: clamp(1.75rem, 4vw, 2.75rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 16px; max-width: 18ch; }
+.step-text p { margin: 0; font-size: 1.125rem; max-width: 42ch; color: var(--dul-text-muted); }
+.phone { background: var(--dul-surface); border: 1px solid var(--dul-line); border-radius: 24px; padding: 24px; min-height: 340px; display: flex; flex-direction: column; justify-content: center; }
+.phone .lines { flex: 0 1 auto; max-height: 460px; }
+.phone.ringing { align-items: center; text-align: center; gap: 8px; }
+.phone.ringing .ring { width: 80px; height: 80px; margin-bottom: 12px; color: var(--dul-flame); border-color: var(--dul-flame); }
+.phone.ringing .ring svg { width: 32px; height: 32px; }
+.incoming { margin: 0; font-weight: 700; font-size: 1.25rem; }
+.ring-text { margin: 0; color: var(--dul-text-muted); max-width: 32ch; }
+@media (prefers-reduced-motion: no-preference) {
+  .phone.ringing .ring { animation: air-ring 1.6s ease-in-out infinite; }
+}
+@keyframes air-ring { 0%, 60%, 100% { transform: none; } 10%, 30%, 50% { transform: rotate(-10deg); } 20%, 40% { transform: rotate(10deg); } }
+
+/* What you do, and the extras. */
+.air-do, .air-faq { padding-block: 88px; border-top: 1px solid var(--dul-line); }
+.air-do h2, .air-faq h2 { font-size: clamp(1.75rem, 4vw, 2.75rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 32px; }
+.do-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 56px; }
+.do-grid p { margin: 0 0 16px; max-width: 52ch; }
+.do-grid .lead { font-size: 1.375rem; line-height: 1.35; font-weight: 600; }
+.extras { border-left: 2px solid var(--dul-action); padding-left: 24px; }
+.extras h3 { font-size: 1.125rem; margin: 0 0 12px; }
+.extras ul { margin: 0 0 12px; padding-left: 1.1em; }
+.extras li { margin-bottom: 8px; }
+.muted { color: var(--dul-text-muted); }
+
+/* Questions: plain question-and-answer rows, not boxes. */
+.air-faq dl { margin: 0; max-width: 820px; }
+.air-faq dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px 40px; padding: 20px 0; border-top: 1px solid var(--dul-line); }
+.air-faq dl > div:last-child { border-bottom: 1px solid var(--dul-line); }
+.air-faq dt { font-weight: 700; }
+.air-faq dd { margin: 0; color: var(--dul-text-muted); }
+
+/* Who runs it and text messages: exact words, kept small under the contact card. */
+.air-legal { padding-block: 48px 8px; font-size: 0.9375rem; color: var(--dul-text-muted); }
+.air-legal h2 { font-size: 1rem; color: var(--dul-text); margin: 0 0 6px; }
+.air-legal p { margin: 0 0 20px; max-width: 70ch; }
+.air-legal a { color: var(--dul-text-muted); }
+
+/* Stacking: each card slides over the last, as on mockup D. */
+@media (prefers-reduced-motion: no-preference) {
+  .air .air-problem.stack-card { z-index: 1; }
+  .air .air-step.stack-card:nth-of-type(2) { z-index: 2; }
+  .air .air-step.stack-card:nth-of-type(3) { z-index: 3; }
+  .air .air-step.stack-card:nth-of-type(4) { z-index: 4; }
+  .air .air-step.stack-card:nth-of-type(5) { z-index: 5; }
+  .air .air-do.stack-card { z-index: 6; }
+  .air .air-faq.stack-card { z-index: 7; }
+  .air .contact.stack-card { z-index: 8; }
+  .air .air-step.stack-card, .air .air-do.stack-card, .air .air-faq.stack-card { border-radius: 28px 28px 0 0; box-shadow: 0 -14px 32px rgba(0, 0, 0, 0.45); }
+}
+
+@media (max-width: 820px) {
+  .step-grid, .do-grid { grid-template-columns: 1fr; gap: 28px; }
+  .air-step { min-height: 0; padding-block: 56px; }
+  .phone { min-height: 0; }
+  .cost { grid-template-columns: 1fr; gap: 28px; }
+  .total { border-left: 0; padding-left: 0; }
+  .air-faq dl > div { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) { .sum { grid-template-columns: 1.5rem 1rem 6.5rem auto; } .sum label { font-size: 0.9375rem; padding-left: 6px; } }
+
+/* The fine print follows the last card, so it must sit above the pinned cards, not under them. */
+.air-legal { position: relative; z-index: 9; background: var(--dul-bg); }
+
+/* Try it: DUL's own receptionist line (answers as Dragon Unicorn Labs). */
+.try { margin: 0 0 64px; padding: 28px 32px; border: 2px solid var(--dul-flame); border-radius: 20px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 32px; align-items: baseline; }
+.try-head { margin: 0; font-size: clamp(1.375rem, 2.6vw, 1.75rem); font-weight: 800; letter-spacing: -0.02em; }
+.try-body { margin: 0; font-size: 1.125rem; max-width: 60ch; }
+.try-num { font-weight: 800; color: var(--dul-flame); white-space: nowrap; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.try-num:hover { color: var(--dul-action); }
+.contact .or-call { margin: 20px 0 0; font-size: 1.125rem; }
+.contact .or-call a { color: var(--dul-text); font-weight: 700; white-space: nowrap; text-decoration-color: var(--dul-flame); text-underline-offset: 4px; }
+@media (max-width: 820px) { .try { grid-template-columns: 1fr; padding: 22px; } }
