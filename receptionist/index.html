@@ -138,7 +138,7 @@
      agent), inside our own panel so it keeps the page's look. Opened by the corner button or "Chat with Ari".
      The public key is made in the Retell dashboard (allowed: dragonunicornlabs.com, localhost); swap the
      placeholder below in this one place. Colours are DUL's dark tokens (surface #1D272B, action #B3A8E6);
-     the header shows the DUL logo (img/dul-logo-wide.png: mark plus name, 80 px tall for the 20 px slot, made for the white chat area; data-title is its alt text). Never put business details in data-dynamic: visitors can edit the page. -->
+     the header shows the DUL logo (img/dul-logo-wide.png: mark plus name, 80 px tall for the 20 px slot (Retell fixes the height), text sized to fill it, made for the white chat area; data-title is its alt text). Never put business details in data-dynamic: visitors can edit the page. -->
 <button class="chat-bubble" type="button" data-chat-open aria-expanded="false" aria-controls="chat-panel">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg>
   <span>Chat with Ari</span>
@@ -146,7 +146,7 @@
 <div class="chat-panel" id="chat-panel" role="dialog" aria-label="Chat with Ari" hidden>
   <div class="chat-head"><strong>Chat with Ari</strong><button type="button" class="chat-close" data-chat-close aria-label="Close chat">&times;</button></div>
   <div class="chat-body">
-    <div data-retell-widget="true" data-public-key="public_key_e70f9ff4498c3aafc6f56" data-agent-id="agent_b6093213c902ad19cf5874f020" data-title="Dragon Unicorn Labs" data-logo-url="/img/dul-logo-wide.png" data-bot-name="Ari" data-white-label="true" data-theme-color="#1D272B" data-component-color="#B3A8E6"></div>
+    <div data-retell-widget="true" data-public-key="public_key_e70f9ff4498c3aafc6f56" data-agent-id="agent_b6093213c902ad19cf5874f020" data-title="Dragon Unicorn Labs" data-logo-url="/img/dul-logo-wide.png?v=20261210b" data-bot-name="Ari" data-white-label="true" data-theme-color="#1D272B" data-component-color="#B3A8E6"></div>
   </div>
 </div>
 <script defer src="https://dashboard.retellai.com/retell-widget-embed.js"></script>
