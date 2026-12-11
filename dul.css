@@ -1,32 +1,24 @@
 /* dragonunicornlabs.com — page styles on the DUL design system (v1.0, 2026-12-09).
    Colours, type and spacing come only from tokens.css (a copy of the design system's file).
-   Used by: index.html, receptionist/index.html, sms-signup.html, terms.html, receptionist/privacy.html.
-   style.css stays for the service desk and transfer-hours pages, which other work owns. */
+   Used by: sms-signup.html, terms.html, receptionist/privacy.html. Like the home page they are dark only,
+   with the home page's header and footer (Ben, 2026-12-10). style.css stays only for privacy.html's redirect. */
 
 * { box-sizing: border-box; }
 html, body { overflow-x: clip; }
 body { margin: 0; background: var(--dul-bg); color: var(--dul-text); font: 400 var(--dul-size-body)/var(--dul-leading) var(--dul-font); }
 a { color: var(--dul-action); }
-a:focus-visible, .btn:focus-visible, .theme-toggle:focus-visible { outline: 3px solid var(--dul-action); outline-offset: 2px; }
+a:focus-visible, .btn:focus-visible { outline: 3px solid var(--dul-action); outline-offset: 2px; }
 h1, h2, h3 { text-wrap: balance; }
 
-/* Page frame: header, main and footer share one centred column. */
-header, main, footer { max-width: 1040px; margin: 0 auto; padding-left: var(--dul-space-3); padding-right: var(--dul-space-3); }
+/* Page frame, the same as the home page (home.css): one 1120px column, header and footer alike. */
+header, main, footer { max-width: 1120px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
 
-header { display: flex; justify-content: space-between; align-items: center; gap: var(--dul-space-3); flex-wrap: wrap; padding-top: var(--dul-space-4); padding-bottom: var(--dul-space-3); border-bottom: 1px solid var(--dul-line); }
-.brand { font-weight: 700; font-size: 1.125rem; color: var(--dul-text); text-decoration: none; border-bottom: 3px solid var(--dul-flame-fill); padding-bottom: 2px; }
-.header-end { display: flex; align-items: center; gap: var(--dul-space-4); flex-wrap: wrap; }
-nav a { color: var(--dul-text-muted); text-decoration: none; margin-left: var(--dul-space-4); font-size: var(--dul-size-small); }
-nav a:first-child { margin-left: 0; }
-nav a:hover, nav a[aria-current="page"] { color: var(--dul-action); }
-
-.theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; background: none; border: 1px solid var(--dul-line); border-radius: var(--dul-radius-pill); color: var(--dul-text-muted); cursor: pointer; }
-.theme-toggle:hover { color: var(--dul-action); border-color: var(--dul-action); }
-.theme-toggle:active { transform: translateY(1px); }
-.theme-toggle svg { width: 20px; height: 20px; }
-.theme-toggle .icon-sun { display: none; }
-.is-dark .theme-toggle .icon-sun { display: block; }
-.is-dark .theme-toggle .icon-moon { display: none; }
+header.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-top: 24px; padding-bottom: 24px; }
+.wordmark { font-weight: 800; font-size: 1.0625rem; letter-spacing: -0.01em; color: var(--dul-text); text-decoration: none; }
+.top nav { display: flex; align-items: center; gap: 24px; }
+.top nav a { color: var(--dul-text-muted); text-decoration: none; font-size: 0.9375rem; }
+.top nav a:hover { color: var(--dul-action); }
+@media (max-width: 820px) { .top nav .hide-sm { display: none; } }
 
 main { padding-top: var(--dul-space-5); padding-bottom: var(--dul-space-5); }
 main > p, main > ol, main > ul, main > h1, main > h2, .prose { max-width: var(--dul-measure); }
@@ -76,7 +68,8 @@ main.home { max-width: none; padding-left: 0; padding-right: 0; }
 .callout h2 { margin: 0 0 var(--dul-space-2); }
 .callout p { margin: 0 0 var(--dul-space-3); }
 
-footer { border-top: 1px solid var(--dul-line); color: var(--dul-text-muted); font-size: var(--dul-size-small); padding-top: var(--dul-space-3); padding-bottom: var(--dul-space-5); }
-footer p { margin: 0 0 var(--dul-space-1); }
-footer a { color: var(--dul-text-muted); margin-right: var(--dul-space-3); }
+footer { padding-top: 32px; padding-bottom: 48px; font-size: 0.875rem; color: var(--dul-text-muted); }
+footer p { margin: 0 0 8px; max-width: 70ch; }
+footer .links { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+footer a { color: var(--dul-text-muted); }
 footer span { white-space: nowrap; }
