@@ -48,6 +48,9 @@
   .callnow { border: 2px solid var(--dul-alert); background: var(--dul-bg); border-radius: var(--dul-radius); padding: 12px 14px; font-weight: 600; margin: 10px 0; }
   .callnow a { color: var(--dul-alert); font-size: 1.25rem; white-space: nowrap; }
   .fielderr { font-size: 0.9375rem; margin: 4px 0 0; }
+  .phonecheck { font-size: 0.9375rem; margin: 4px 0 0; }
+  .phonecheck.ok { color: var(--dul-text-muted); }
+  .phonecheck.bad { color: var(--dul-alert); font-weight: 600; }
   .invalid { border-color: var(--dul-alert) !important; }
   .confirm { border-left: 4px solid var(--dul-action); background: var(--dul-action-soft); border-radius: 0 var(--dul-radius) var(--dul-radius) 0; padding: 18px; margin: 16px 0; }
   .confirm .num { font-size: 1.75rem; font-weight: 700; display: block; margin: 4px 0; }
@@ -118,7 +121,8 @@
       <input type="text" id="p-name" autocomplete="name" maxlength="120">
       <p class="fielderr" id="e-name" hidden></p>
       <label class="q" for="p-phone">Best phone number</label>
-      <input type="tel" id="p-phone" autocomplete="tel" maxlength="40">
+      <input type="tel" id="p-phone" autocomplete="tel" maxlength="40" aria-describedby="p-phone-check">
+      <p class="phonecheck" id="p-phone-check" aria-live="polite" hidden></p>
       <label class="q" for="p-email">Email</label>
       <input type="email" id="p-email" autocomplete="email" maxlength="254">
       <p class="hint">A phone number or an email, so we can get back to you.</p>
@@ -147,7 +151,34 @@
       <h2>Request a change</h2>
       <fieldset class="big tiles" id="c-kind" style="border:0;padding:0;margin:0"><legend class="q" style="font-weight:600">What would you like changed?</legend></fieldset>
       <p class="fielderr" id="e-kind" hidden></p>
-      <label class="q" for="c-desc">Describe it</label>
+      <!-- "Add or remove a person we put calls through to": the AI Receptionist's call list. Asked as
+           separate answers, so we can make the change straight from the request. -->
+      <div id="c-person" hidden>
+        <p class="hint">These are the people your AI receptionist can put callers through to.</p>
+        <label class="q">Add or remove?</label>
+        <div class="chips" id="c-paction">
+          <label><input type="radio" name="p-action" value="add">Add someone</label>
+          <label><input type="radio" name="p-action" value="remove">Remove someone</label>
+        </div>
+        <p class="fielderr" id="e-paction" hidden></p>
+        <label class="q" for="c-pname">Their name</label>
+        <input type="text" id="c-pname" maxlength="120" autocomplete="off">
+        <p class="fielderr" id="e-pname" hidden></p>
+        <div id="c-padd" hidden>
+          <label class="q" for="c-pcell">Their cell phone</label>
+          <input type="tel" id="c-pcell" maxlength="40" autocomplete="off" aria-describedby="c-pcell-check">
+          <p class="phonecheck" id="c-pcell-check" aria-live="polite" hidden></p>
+          <p class="hint">Calls are put through to this number.</p>
+          <p class="fielderr" id="e-pcell" hidden></p>
+          <label class="q" for="c-pemail">Their email <span class="hint">(optional)</span></label>
+          <input type="email" id="c-pemail" maxlength="254" autocomplete="off">
+          <p class="fielderr" id="e-pemail" hidden></p>
+          <label class="q" for="c-pcalls">Which calls should we put through to them?</label>
+          <input type="text" id="c-pcalls" maxlength="60" autocomplete="off" placeholder="e.g. bookings, billing">
+          <p class="fielderr" id="e-pcalls" hidden></p>
+        </div>
+      </div>
+      <label class="q" for="c-desc" id="c-desclabel">Describe it</label>
       <textarea id="c-desc" maxlength="5000" placeholder="e.g. Mention we're closed Dec 24 to 26"></textarea>
       <p class="fielderr" id="e-cdesc" hidden></p>
       <label class="q">When do you need it?</label>
@@ -163,7 +194,8 @@
       <input type="text" id="c-name" autocomplete="name" maxlength="120">
       <p class="fielderr" id="e-cname" hidden></p>
       <label class="q" for="c-phone">Best phone number</label>
-      <input type="tel" id="c-phone" autocomplete="tel" maxlength="40">
+      <input type="tel" id="c-phone" autocomplete="tel" maxlength="40" aria-describedby="c-phone-check">
+      <p class="phonecheck" id="c-phone-check" aria-live="polite" hidden></p>
       <label class="q" for="c-email">Email</label>
       <input type="email" id="c-email" autocomplete="email" maxlength="254">
       <p class="hint">A phone number or an email, so we can get back to you.</p>
@@ -195,7 +227,8 @@
       <label class="q" for="name">Your name</label>
       <input type="text" id="name" autocomplete="name" maxlength="120" required>
       <label class="q" for="phone">Best phone number</label>
-      <input type="tel" id="phone" autocomplete="tel" maxlength="40">
+      <input type="tel" id="phone" autocomplete="tel" maxlength="40" aria-describedby="phone-check">
+      <p class="phonecheck" id="phone-check" aria-live="polite" hidden></p>
       <label class="q" for="email">Email</label>
       <input type="email" id="email" autocomplete="email" maxlength="254">
       <p class="hint">A phone number or an email, so we can get back to you.</p>
@@ -370,6 +403,15 @@
   }
   function showProblem() { only("problem"); $("p-impact").querySelector("input")?.focus(); }
   function showChange() { only("change"); $("c-kind").querySelector("input")?.focus(); }
+  // Picking "Add or remove a person" asks who; the description becomes "anything else".
+  const PERSON = "add_remove_person";
+  const isPerson = () => document.querySelector("input[name=c-kind]:checked")?.value === PERSON;
+  function personView() {
+    const on = isPerson(), add = document.querySelector("input[name=p-action]:checked")?.value === "add";
+    $("c-person").hidden = !on; $("c-padd").hidden = !(on && add);
+    $("c-desclabel").textContent = on ? "Anything else? (optional)" : "Describe it";
+  }
+  $("change").addEventListener("change", (e) => { if (["c-kind", "p-action"].includes(e.target.name)) personView(); });
   function showForm(about) {
     only("form");
     const r = document.querySelector(`input[name=about][value=${about}]`);
@@ -411,6 +453,53 @@
   }
 
   // ---------------------------------------------------------------- Report a problem
+  // A phone number, checked the way the desk will read it: 10 digits (US), 1 + 10 digits, or +country.
+  // Says plainly what's wrong ("11 digits: one too many?") so a doubled digit is obvious before Send.
+  function phoneCheck(raw) {
+    const v = (raw || "").trim();
+    if (!v) return { ok: true, empty: true };
+    if (/[a-z#;,]/i.test(v)) return { ok: false, msg: "Leave out the extension or any words: just the phone number, with the area code." };
+    const d = v.replace(/\D/g, "");
+    // "+1" or a leading 1 means a US number: exactly 10 digits after the 1, so a doubled digit shows.
+    const us10 = v.startsWith("+") ? (d[0] === "1" ? d.slice(1) : null) : d.length === 11 && d[0] === "1" ? d.slice(1) : d;
+    if (us10 === null && d.length >= 8 && d.length <= 15 && d[0] !== "0") return { ok: true, pretty: "+" + d };
+    if (us10 !== null && us10.length === 10 && /^[2-9]/.test(us10)) return { ok: true, pretty: us(us10) };
+    const n = us10 === null ? d.length : us10.length;
+    const msg = n < 10 ? `That's ${n} digit${n === 1 ? "" : "s"}. A phone number has 10, with the area code.`
+      : n === 10 ? "That doesn't look like a phone number: the area code can't start with 0 or 1."
+      : `That's ${n} digits: ${n === 11 ? "one" : n - 10} too many? A phone number has 10, with the area code.`;
+    return { ok: false, msg };
+  }
+  function us(d) { return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`; }
+  // As they type: a tick with the number once it's right, a warning once it's clearly too long; when
+  // they leave the box, the number is shown the standard way, or the box turns red with the reason.
+  function watchPhone(id) {
+    const box = $(id), line = $(`${id}-check`);
+    const show = (final) => {
+      const c = phoneCheck(box.value), d = box.value.replace(/\D/g, "");
+      if (c.empty) { line.hidden = true; box.classList.remove("invalid"); return c; }
+      if (c.ok) {
+        if (final) box.value = c.pretty;
+        line.textContent = `✓ ${c.pretty}`; line.className = "phonecheck ok"; line.hidden = false; box.classList.remove("invalid");
+      } else if (final || d.length > 11) {
+        line.textContent = c.msg; line.className = "phonecheck bad"; line.hidden = false; box.classList.add("invalid");
+      } else { line.hidden = true; box.classList.remove("invalid"); }
+      return c;
+    };
+    box.addEventListener("input", () => show(false));
+    box.addEventListener("blur", () => show(true));
+    return show;
+  }
+  const phoneShow = {};
+  for (const id of ["p-phone", "c-phone", "phone", "c-pcell"]) phoneShow[id] = watchPhone(id);
+  // A refusal from the desk names the field ("contact.phone ..."): say which one, plainly.
+  function refusedWords(j) {
+    const errs = [].concat(j.errors || []).join(" ");
+    if (/person\.cell/.test(errs)) return "Check their cell number: it needs to be a US number with 10 digits.";
+    if (/contact\.phone/.test(errs)) return "Check your phone number: it doesn't look right. It needs 10 digits, with the area code.";
+    if (/contact\.email/.test(errs)) return "Check your email address: it doesn't look right.";
+    return "Something in the form needs another look: check your answers, email and phone, then press Send again.";
+  }
   function fieldErr(id, input, text) {
     $(id).textContent = text || ""; $(id).hidden = !text;
     for (const i of [].concat(input)) i.classList.toggle("invalid", !!text);
@@ -427,7 +516,7 @@
       fieldErr("e-name", $("p-name"), name ? "" : "Add your name."),
       fieldErr("e-reach", [$("p-phone"), $("p-email")], !phone && !email ? "Add a phone number or an email."
         : email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Check your email address."
-        : phone && phone.replace(/\D/g, "").length < 10 ? "Check your phone number, with the area code." : ""),
+        : phoneShow["p-phone"](true).ok ? "" : "Fix the phone number above, or leave it out and give an email."),
     ].filter(Boolean);
     if (errs.length) { errs[0].scrollIntoView({ block: "center" }); $("p-msg").textContent = ""; return; }
     const body = { source: "client_form", about: "not_working", impact, description: $("p-desc").value, idempotency_key: ids.problem,
@@ -440,7 +529,7 @@
       catch { throw new Error(impact === "down" ? "We couldn't reach Dragon Unicorn Labs. Please call (775) 406-9935." : "We couldn't reach Dragon Unicorn Labs. Check your connection and press Send again."); }
       const { status, j } = res;
       if (!j.ok) throw new Error(status === 429 ? "Too many requests just now. Please wait a few minutes and press Send again."
-        : status === 400 ? "Something in the form needs another look: check your answers, email and phone, then press Send again."
+        : status === 400 ? refusedWords(j)
         : status === 401 ? "This link isn't valid any more. Ask Dragon Unicorn Labs for a new one."
         : impact === "down" ? "That didn't go through. Please call (775) 406-9935." : "That didn't go through. Please press Send again in a minute.");
       try { if (SAVED) localStorage.setItem(SAVED, JSON.stringify({ name, phone, email })); } catch {}
@@ -460,7 +549,7 @@
   // ---------------------------------------------------------------- Request a change
   const reachErr = (phone, email) => !phone && !email ? "Add a phone number or an email."
     : email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Check your email address."
-    : phone && phone.replace(/\D/g, "").length < 10 ? "Check your phone number, with the area code." : "";
+    : phoneCheck(phone).ok ? "" : "Fix the phone number above, or leave it out and give an email.";
   $("change").addEventListener("submit", async (e) => {
     e.preventDefault();
     const kind = document.querySelector("input[name=c-kind]:checked");
@@ -470,19 +559,21 @@
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const errs = [
       fieldErr("e-kind", [], kind ? "" : "Choose what you'd like changed, or Something else."),
-      fieldErr("e-cdesc", $("c-desc"), $("c-desc").value.trim() ? "" : "Describe the change you'd like."),
+      fieldErr("e-cdesc", $("c-desc"), $("c-desc").value.trim() || isPerson() ? "" : "Describe the change you'd like."),
+      ...personErrors(),
       fieldErr("e-when", $("c-date"), !needed ? "Choose when you need it."
         : needed === "by_date" && !date ? "Pick the date you need it by."
         : needed === "by_date" && !/^\d{4}-\d{2}-\d{2}$/.test(date) ? "Write the date as YYYY-MM-DD, or pick it from the calendar."
         : needed === "by_date" && new Date(date + "T00:00") < today ? "Pick today or a later date."
         : needed === "by_date" && date > $("c-date").max ? "Pick a date within the next year." : ""),
       fieldErr("e-cname", $("c-name"), name ? "" : "Add your name."),
-      fieldErr("e-creach", [$("c-phone"), $("c-email")], reachErr(phone, email)),
+      (phoneShow["c-phone"](true), fieldErr("e-creach", [$("c-phone"), $("c-email")], reachErr(phone, email))),
     ].filter(Boolean);
     if (errs.length) { errs[0].scrollIntoView({ block: "center" }); $("c-msg").textContent = ""; return; }
     const body = { source: "client_form", about: "change", description: $("c-desc").value, needed, idempotency_key: ids.change,
       contact: { name, phone: phone || null, email: email || null }, website: $("c-website").value };
     if (kind.value) body.request_type = kind.value;
+    if (isPerson()) body.person = personAnswers();
     if (needed === "by_date") body.needed_date = date;
     $("c-send").disabled = true; $("c-msg").textContent = "Sending…"; $("c-msg").className = "";
     try {
@@ -491,7 +582,7 @@
       catch { throw new Error("We couldn't reach Dragon Unicorn Labs. Check your connection and press Send again."); }
       const { status, j } = res;
       if (!j.ok) throw new Error(status === 429 ? "Too many requests just now. Please wait a few minutes and press Send again."
-        : status === 400 ? "Something in the form needs another look: check your answers, email and phone, then press Send again."
+        : status === 400 ? refusedWords(j)
         : status === 401 ? "This link isn't valid any more. Ask Dragon Unicorn Labs for a new one."
         : "That didn't go through. Please press Send again in a minute.");
       try { if (SAVED) localStorage.setItem(SAVED, JSON.stringify({ name, phone, email })); } catch {}
@@ -506,6 +597,26 @@
     } finally { $("c-send").disabled = false; }
   });
 
+  function personAnswers() {
+    const action = document.querySelector("input[name=p-action]:checked")?.value;
+    const p = { action, name: $("c-pname").value.trim() };
+    if (action === "add") Object.assign(p, { cell: $("c-pcell").value.trim(), email: $("c-pemail").value.trim(), calls: $("c-pcalls").value.trim() });
+    return p;
+  }
+  function personErrors() {
+    if (!isPerson()) { for (const id of ["e-paction", "e-pname", "e-pcell", "e-pemail", "e-pcalls"]) fieldErr(id, [], ""); return []; }
+    const action = document.querySelector("input[name=p-action]:checked")?.value, add = action === "add";
+    const cell = $("c-pcell").value.trim(), email = $("c-pemail").value.trim(), d = cell.replace(/\D/g, "");
+    const cellOk = add ? phoneShow["c-pcell"](true).ok : true;
+    return [
+      fieldErr("e-paction", [], action ? "" : "Choose add or remove."),
+      fieldErr("e-pname", $("c-pname"), $("c-pname").value.trim() ? "" : "Add their name."),
+      fieldErr("e-pcell", $("c-pcell"), !add ? "" : !cell ? "Add their cell number, so calls can reach them."
+        : !cellOk ? "Fix their cell number above." : cell.startsWith("+") && !(d.length === 11 && d[0] === "1") ? "Use a US cell number." : ""),
+      fieldErr("e-pemail", $("c-pemail"), add && email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? "Check their email address." : ""),
+      fieldErr("e-pcalls", $("c-pcalls"), !add || $("c-pcalls").value.trim() ? "" : "Say which calls to put through to them."),
+    ].filter(Boolean);
+  }
   $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const about = document.querySelector("input[name=about]:checked")?.value;
@@ -517,7 +628,7 @@
     if (!$("name").value.trim()) problems.push("Add your name.");
     if (!$("phone").value.trim() && !$("email").value.trim()) problems.push("Add a phone number or an email.");
     if ($("email").value.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("email").value.trim())) problems.push("Check your email address.");
-    if ($("phone").value.trim() && $("phone").value.replace(/\D/g, "").length < 10) problems.push("Check your phone number, with the area code.");
+    if (!phoneShow.phone(true).ok) problems.push(phoneCheck($("phone").value).msg);
     if (problems.length) { $("msg").textContent = problems.join(" "); $("msg").className = "err"; return; }
 
     const body = {
@@ -538,7 +649,7 @@
       if (!j.ok) {
         // Server wording is for developers ("contact.email ..."): say it plainly instead.
         throw new Error(status === 429 ? "Too many requests just now. Please wait a few minutes and press Send again."
-          : status === 400 ? "Something in the form needs another look: check your answers, email and phone, then press Send again."
+          : status === 400 ? refusedWords(j)
           : status === 401 ? "This link isn't valid any more. Ask Dragon Unicorn Labs for a new one."
           : "That didn't go through. Please press Send again in a minute.");
       }

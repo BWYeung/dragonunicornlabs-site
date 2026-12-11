@@ -71,6 +71,10 @@
   .linkbox code.link { display: block; font-family: var(--dul-font-mono); font-size: 0.75rem; word-break: break-all; margin: 4px 0; }
   .person { border-top: 1px solid var(--dul-line); padding: 8px 0; } .person.gone { opacity: .75; }
   .person .note { font-style: italic; } .person .tag { margin-left: 6px; }
+  .person.asked { border-left: 3px solid var(--dul-action); padding-left: 10px; }
+  #call-list summary { cursor: pointer; } #call-list .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--dul-space-2) var(--dul-space-3); margin-top: var(--dul-space-2); }
+  #call-list .grid2 label { display: flex; flex-direction: column; gap: 4px; font-size: .875rem; } #call-list .grid2 p { grid-column: 1 / -1; margin: 0; }
+  @media (max-width: 560px) { #call-list .grid2 { grid-template-columns: 1fr; } }
   .person.editing { background: var(--dul-bg); padding: 8px 12px; border-radius: var(--dul-radius); }
   .warn { border-left: 4px solid var(--dul-flame-fill); background: var(--dul-flame-soft); color: var(--dul-text); border-radius: 0 var(--dul-radius) var(--dul-radius) 0; padding: 10px 14px; font-weight: 600; }
 
@@ -391,7 +395,10 @@
       case "kb_linked": return d.saved_from_ticket ? `${who} saved it as a KB article` : `${who} linked a KB article`;
       case "problem_suggested": return `Looks like a pattern: ${d.incidents ?? "several"} incidents${d.service ? ` on ${d.service}` : ""}`;
       case "field_stripped": return "Sensitive details were removed before saving";
-      case "updated": if (d.contact_merged) return `${who} merged ${d.contact_merged} into ${d.into || "this contact"}`;
+      case "updated": if (d.call_list) return d.call_list === "added"
+          ? `${who} added ${d.name} to the call list${d.topic ? ` ("${d.topic}" calls)` : ""}`
+          : `${who} took ${d.name} off the call list`;
+        if (d.contact_merged) return `${who} merged ${d.contact_merged} into ${d.into || "this contact"}`;
         if (d.contact_updated) return `${who} updated ${client}'s ${[].concat(d.contact_updated).join(" and ")}`;
         return d.linked ? `${d.linked} is now part of this` : d.unlinked ? `${d.unlinked} is no longer part of this`
         : d.part_of ? (d.was ? `${who} moved it from ${d.was} to ${d.part_of}` : `${who} made it part of ${d.part_of}`)
@@ -564,7 +571,7 @@
           : t.contact ? ` · ${t.contact}` : null,
         [t.contact_email, t.contact_phone, t.service && `service: ${t.service}`,
         t.request_type, t.parent_number && `part of ${t.parent_number}`, t.external_ref && `ref ${t.external_ref}`].filter(Boolean).map((x) => ` · ${x}`).join("")),
-      contactExtras(t), givenBox(t), signoffBox(t, done),
+      contactExtras(t), givenBox(t), signoffBox(t, done), callListBox(t, done),
       el("p", { class: `due ${t.sla_stage}` }, late ? el("span", { class: "late" }, "Late") : null, late ? " " : null,
         t.sla_stage === "met" ? "Resolved." : t.sla_stage === "paused" ? "Clock paused: waiting on the client." :
         dueSpan(t, true)),
@@ -679,6 +686,14 @@
     const canAsk = !!(t.main_contact_id && t.main_contact_email);
     const ask = (label) => !canAsk ? null : el("button", { class: "act", type: "button", onclick: (e) => go(e, "signoff_request", {}, `Sign-off request emailed to ${t.main_contact}.`) }, label);
     if (!t.needs_signoff) {
+      // A client's change request held for sign-off whose ask never went out: ask now, or let it go ahead.
+      if (!done && t.signoff_settled === false) return el("div", { class: "warn", id: "signoff" },
+        el("div", {}, el("b", {}, "Sign-off: "), "This change request is waiting for the main contact's go-ahead, but it hasn't been asked yet."),
+        el("div", { class: "bar" }, ask(`Ask ${t.main_contact} to sign off`),
+          el("button", { class: "plain", type: "button", onclick: (e) => {
+            if (!confirm("Go ahead without the main contact's sign-off?")) return;
+            go(e, "signoff_cancel", {}, "No sign-off needed for this one.");
+          } }, "Not needed")));
       if (done || !canAsk || !["request", "change"].includes(t.type)) return null;
       return el("p", { id: "signoff" }, ask(`Ask ${t.main_contact} to sign off`));
     }
@@ -699,6 +714,68 @@
           go(e, "signoff_cancel", {}, "Sign-off not needed.");
         } }, "Not needed")),
       record);
+  }
+
+  // ---------------------------------------------------------------- ticket: the AI Receptionist's call list
+  // Who the receptionist puts callers through to, and who gets the after-call text. Changes take
+  // effect on the business's phone line straight away. Open on an "Add or remove a person" request,
+  // with the client's answers filled in.
+  function callListBox(t, finished) {
+    const list = t.call_list;
+    // The server says when this ticket can't change the list (finished, or the main contact's go-ahead).
+    const done = finished || !!list?.blocked;
+    if (!list) return null;
+    const ask = t.person_change;
+    const asked = !!ask || /put calls through|add or remove a person/i.test(t.request_type || "");
+    const biz = t.organization || "this business";
+    if (!list.linked) {
+      return el("details", { class: "card", id: "call-list", open: asked }, el("summary", {}, el("b", {}, "📞 Call list")),
+        el("p", { class: "small" }, `${biz} isn't linked to its AI Receptionist account yet, so its call list can't show here.`),
+        el("button", { class: "plain", type: "button", onclick: () => openClients(t.organization || "") }, "Link it on the Clients screen"));
+    }
+    const go = async (e, action, body, okText) => {
+      e.target.disabled = true;
+      try { await staff(action, { id: t.id, account: list.account, ...body }); keepDrafts(t.id); if (await openTicket(t.id)) say(okText, "ok"); }
+      catch (err) { say(err.message, "err"); e.target.disabled = false; }
+    };
+    // The person the client asked to remove: by cell when they gave one, else by name when only one matches.
+    const named = ask?.action === "remove" ? list.people.filter((p) => ask.cell ? p.cell === ask.cell : p.name.trim().toLowerCase() === ask.name.trim().toLowerCase()) : [];
+    const wanted = (p) => named.length === 1 && named[0].id === p.id;
+    const rows = list.people.map((p) => el("div", { class: `person${wanted(p) ? " asked" : ""}`, "data-person": p.id },
+      el("div", {}, el("b", {}, p.name), wanted(p) ? el("span", { class: "small" }, " · asked to remove") : null),
+      el("div", { class: "small" }, [fmtPhone(p.cell), p.email,
+        p.transfer_topic ? `calls put through: ${p.transfer_topic}` : "no calls put through", p.gets_texts ? "gets the after-call text" : "no after-call text"].filter(Boolean).join(" · ")),
+      done ? null : el("button", { class: "plain", type: "button", onclick: (e) => {
+        // With no one else getting the texts, they go back to the owner's cell.
+        const toOwner = p.gets_texts && !list.people.some((q) => q.id !== p.id && q.gets_texts);
+        if (!confirm(`Remove ${p.name} from ${biz}'s call list?\n\nThis takes effect on their phone line now: no more calls put through, texts or emails to ${p.name} as part of this list.${toOwner ? "\n\nNo one else on the list gets the after-call texts, so they go back to the owner's cell." : ""}`)) return;
+        go(e, "call_list_remove", { person: p.id }, `${p.name} is off the call list.`);
+      } }, "Remove")));
+    const add = ask?.action === "add" ? ask : {};
+    const f = {
+      name: el("input", { type: "text", maxlength: "120", value: add.name || "", "aria-label": "Name" }),
+      cell: el("input", { type: "tel", maxlength: "40", value: add.cell ? fmtPhone(add.cell) : "", "aria-label": "Cell phone" }),
+      email: el("input", { type: "email", maxlength: "254", value: add.email || "", "aria-label": "Email (optional)" }),
+      topic: el("input", { type: "text", maxlength: "60", value: add.calls || "", placeholder: "e.g. bookings", "aria-label": "Calls put through" }),
+    };
+    // The desk adds people for put-through calls only. The after-call texts go to business owners who
+    // signed up for them (the registered texting campaign), so the desk never switches them on.
+    const addForm = el("div", { class: "grid2", id: "call-list-add", hidden: !(ask?.action === "add") || done },
+      el("label", {}, "Name", f.name), el("label", {}, "Cell phone", f.cell), el("label", {}, "Email (optional)", f.email),
+      el("label", {}, "Calls put through", f.topic),
+      el("p", { class: "small" }, "Added people take put-through calls only. The after-call texts stay with the owner."),
+      el("p", {}, el("button", { class: "primary", type: "button", onclick: (e) => {
+        if (!f.topic.value.trim()) return say("Say which calls to put through to them.", "err");
+        const who = f.name.value.trim() || "this person";
+        if (!confirm(`Add ${who} to ${biz}'s call list?\n\nThis takes effect on their phone line now: "${f.topic.value.trim()}" calls are put through to ${f.cell.value.trim()}.\n\nCheck first: if this phone sends unanswered calls back to the receptionist (call forwarding), don't put calls through to it.`)) return;
+        go(e, "call_list_add", { name: f.name.value, cell: f.cell.value, email: f.email.value, topic: f.topic.value }, `${who} is on the call list.`);
+      } }, "Add to call list")));
+    return el("details", { class: "card", id: "call-list", open: asked },
+      el("summary", {}, el("b", {}, "📞 Call list"), el("span", { class: "small" }, ` · ${list.people.length} ${list.people.length === 1 ? "person" : "people"} · calls go to 3 at most · changes take effect on the phone line now`)),
+      list.blocked && !finished ? el("p", { class: "small" }, `🔒 ${list.blocked}`) : null,
+      ...rows, list.people.length ? null : el("p", { class: "small" }, "No one on the call list yet."),
+      done ? null : el("p", {}, el("button", { class: "plain", type: "button", onclick: () => { addForm.hidden = !addForm.hidden; } }, "+ Add someone")),
+      addForm);
   }
 
   // ---------------------------------------------------------------- clients (businesses and their people)
@@ -722,9 +799,11 @@
     list.replaceChildren(el("p", { class: "small" }, "Loading…"));
     let clients;
     const n = ++clientSeq;   // typing fast: only the latest search's answer is shown
-    try { ({ clients } = await staff("clients", { q: $("c-q").value.trim(), product: $("product").value || null })); }
+    let accounts;
+    try { ({ clients, rx_accounts: accounts = [] } = await staff("clients", { q: $("c-q").value.trim(), product: $("product").value || null })); }
     catch (e) { if (n === clientSeq) { list.replaceChildren(el("p", {}, "Couldn't load clients.")); say(e.message, "err"); } return; }
     if (n !== clientSeq) return;
+    rxAccounts = accounts;   // only the latest search's accounts
     const focus = clientFocus; clientFocus = null;   // used once, found or not
     if (!clients.length) return list.replaceChildren(el("p", {}, $("c-q").value.trim() ? "No business or person matches that." : "No clients yet."));
     list.replaceChildren(...clients.map(clientCard));
@@ -732,6 +811,26 @@
       const row = document.querySelector(`[data-contact="${CSS.escape(focus)}"]`);
       if (row) { row.querySelector("button.edit")?.click(); row.scrollIntoView({ block: "center" }); }
     }
+  }
+  let rxAccounts = [];   // AI Receptionist accounts, for linking a business to its call list
+  // An AI Receptionist business is linked to its account, so its call list shows on its tickets.
+  function rxLinkRow(c) {
+    if (c.product_slug !== "ai-receptionist") return null;
+    const accts = rxAccounts;   // the accounts from the search that drew this card
+    const pick = el("select", { "aria-label": `${c.name}'s AI Receptionist account` },
+      el("option", { value: "" }, "Not linked"),
+      ...accts.map((a) => el("option", { value: a.id, selected: a.id === c.rx_account, disabled: !!a.linked_org && a.linked_org !== c.id },
+        `${a.business_name}${a.active ? "" : " (switched off)"}${a.linked_org && a.linked_org !== c.id ? ` (linked to ${a.linked_name})` : ""}`)));
+    pick.addEventListener("change", async () => {
+      const to = pick.value ? accts.find((a) => a.id === pick.value) : null;   // only "Not linked" unlinks
+      if (!confirm(to ? `Link ${c.name} to the AI Receptionist account "${to.business_name}"?\n\nIts tickets will show that account's call list, and staff can change who calls go to from there.`
+        : `Unlink ${c.name} from its AI Receptionist account?`)) { pick.value = c.rx_account || ""; return; }
+      pick.disabled = true;
+      try { await staff("client_link", { id: c.id, account: pick.value || null }); c.rx_account = pick.value || null; loadClients(); say(to ? `${c.name} is linked to "${to.business_name}".` : `${c.name} is unlinked.`, "ok"); }
+      catch (err) { say(err.message, "err"); pick.value = c.rx_account || ""; }
+      pick.disabled = false;
+    });
+    return el("div", { class: "bar", id: `rx-${c.id}` }, el("span", { class: "small" }, "📞 AI Receptionist account"), pick);
   }
   function clientCard(c) {
     const people = c.contacts;
@@ -763,6 +862,7 @@
             e.target.disabled = false;
           } }, "Issue new link")),
         emailRow, linkMsg),
+      rxLinkRow(c),
       el("h3", {}, "People"),
       ...(c.duplicates || []).map((pair) => duplicateWarning(c, pair)),
       el("div", { class: "people" }, ...people.map((p) => contactRow(c, p)),
