@@ -20,6 +20,13 @@
   .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--dul-space-2); margin: 0 0 var(--dul-space-2); }
   .actions { display: flex; flex-wrap: wrap; gap: var(--dul-space-2); margin-top: var(--dul-space-3); }
 
+  /* Sections: a hairline and a full step of space between each, so they read as separate blocks. */
+  #app > section { margin-top: var(--dul-space-5); }
+  #app > section + section { border-top: 1px solid var(--dul-line); padding-top: var(--dul-space-4); }
+  #app > section > h2:first-child { margin-top: 0; }
+  #health > h3, #outstanding > h3:not(:first-child) { margin-top: var(--dul-space-4); }
+  @media (max-width: 560px) { #app > section { margin-top: var(--dul-space-4); } #app > section + section { padding-top: var(--dul-space-3); } }
+
   /* Needs attention: problems in the alert box, the rest in a callout. */
   .alertbox ul, .callout ul { margin: 0; padding-left: 20px; }
   .alertbox li, .callout li { margin: var(--dul-space-1) 0; }
