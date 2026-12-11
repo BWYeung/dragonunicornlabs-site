@@ -26,6 +26,12 @@
   .req { border-top: 1px solid var(--dul-line); padding: 12px 0; }
   .req .top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
   .req .note { border-left: 3px solid var(--dul-action); padding-left: 10px; margin: 6px 0; white-space: pre-wrap; word-break: break-word; }
+  .rep { display: block; width: 100%; text-align: left; font: inherit; background: none; border: 0; border-top: 1px solid var(--dul-line); padding: 12px 0; cursor: pointer; color: var(--dul-action); }
+  .rep[aria-expanded=true] { font-weight: 600; }
+  .repdoc { border: 1px solid var(--dul-line); border-radius: var(--dul-radius); padding: 4px 16px 12px; margin: 8px 0 16px; overflow-wrap: anywhere; }
+  .repdoc h3 { margin: 18px 0 6px; }
+  .repdoc .lead { border-top: 1px solid var(--dul-line); padding: 8px 0; }
+  .repdoc .lead p { margin: 2px 0; }
   .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
   #msg.err, #p-msg.err { color: var(--dul-alert); font-weight: 600; }
   /* Client home: two large doors, then their requests. */
@@ -249,6 +255,10 @@
     <div id="reqs"><p class="hint">None yet.</p></div>
     <p class="hint"><button type="button" class="linkish" id="past-btn">Past requests</button> (finished more than 60 days ago)</p>
     <div id="past" hidden></div>
+
+    <h2>Reports</h2>
+    <div id="reports"><p class="hint">Loading reports…</p></div>
+    <div id="reportView" aria-live="polite"></div>
   </div>
 </main>
 <footer>
@@ -269,7 +279,11 @@
     for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) n.append(c instanceof Node ? c : String(c));
     return n;
   }
-  const day = (iso) => new Date(iso).toLocaleDateString([], { month: "short", day: "numeric" });
+  // tz (optional): show the date in that timezone (a report's leads, in the business's own); a bad one falls back.
+  const day = (iso, tz) => {
+    try { if (tz) return new Date(iso).toLocaleDateString([], { month: "short", day: "numeric", timeZone: tz }); } catch {}
+    return new Date(iso).toLocaleDateString([], { month: "short", day: "numeric" });
+  };
   // One request id per form per page load: a double-tapped Send, or going Back and sending the same
   // form again, makes one request; the two forms never share one.
   const ids = { problem: crypto.randomUUID(), change: crypto.randomUUID(), form: crypto.randomUUID() };
@@ -323,6 +337,80 @@
     $("reqs").replaceChildren(...requestList(list));
   }
 
+  // ---- Reports. Everything below is built with el() (text nodes only); report data never goes through HTML parsing.
+  const repDay = (s) => new Date(`${s}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  function periodTitle(r) {
+    if (r.kind === "mid_month") {
+      const a = repDay(r.period_start), b = repDay(r.period_end);
+      return `Mid-month, ${a.split(" ")[0] === b.split(" ")[0] ? `${a}–${b.split(" ")[1]}` : `${a} – ${b}`}`;
+    }
+    return `Week of ${repDay(r.period_start)}`;
+  }
+  const part = (label, value) => value ? el("p", {}, el("b", {}, label, ": "), value) : null;
+  function detailRows(d) {
+    if (d === null || d === undefined || d === "") return [];
+    if (typeof d === "object" && !Array.isArray(d)) {
+      return Object.entries(d).filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== "")
+        .map(([k, v]) => part(k, typeof v === "object" ? JSON.stringify(v) : String(v)));
+    }
+    return [part("Details", typeof d === "object" ? JSON.stringify(d) : String(d))];
+  }
+  const list = (a) => (Array.isArray(a) ? a : []);
+  // A US number reads (555) 010-0100; anything else is shown as stored.
+  function phoneText(p) {
+    const d = String(p).replace(/\D/g, "");
+    const us10 = /^\+1\d{10}$/.test(String(p).replace(/[\s().-]/g, "")) ? d.slice(1) : /^\d{10}$/.test(d) && !String(p).trim().startsWith("+") ? d : null;
+    return us10 ? us(us10) : String(p);
+  }
+  function ticketGroup(title, tickets) {
+    return list(tickets).length ? [el("h3", {}, title), ...tickets.map((t) => el("p", {}, el("b", {}, t.number, " "), t.title,
+      t.waiting_question ? el("span", { class: "hint" }, " · ", t.waiting_question) : null))] : [];
+  }
+  function reportDoc(r) {
+    const c = r.counts || {};
+    const tk = r.tickets || {};
+    return el("div", { class: "repdoc" },
+      el("h3", {}, r.business, " · ", periodTitle({ kind: r.kind, period_start: r.period?.start, period_end: r.period?.end })),
+      r.receptionistName ? el("p", { class: "hint" }, "Your receptionist: ", r.receptionistName) : null,
+      r.opening ? el("p", {}, r.opening) : null,
+      el("p", {}, `Calls answered: ${c.calls ?? 0} · Chats: ${c.chats ?? 0} · Leads: ${c.leads ?? 0} · Live transfers: ${c.transfers ?? 0}`),
+      el("h3", {}, "Leads"),
+      list(r.leads).length ? list(r.leads).map((l) => el("div", { class: "lead" },
+        el("p", {}, el("b", {}, l.name || "Unnamed caller"), el("span", { class: "hint" }, " · ", l.at ? day(l.at, r.timezone) : "")),
+        part("Phone", l.phone ? phoneText(l.phone) : null), part("Email", l.email), part("Address", l.address), part("About", l.issue),
+        ...detailRows(l.details), part("Summary", l.summary))) : el("p", { class: "hint" }, "No leads this period."),
+      list(r.flagged).length ? [el("h3", {}, "Calls worth a look"), ...r.flagged.map((f) =>
+        el("p", {}, el("b", {}, f.reason === "urgent" ? "Urgent" : "Unhappy caller", f.who ? `: ${f.who}` : ""), f.oneLiner || f.summary ? ` - ${f.oneLiner || f.summary}` : ""))] : [],
+      list(r.questions).length ? [el("h3", {}, "Questions your receptionist couldn't answer"), ...r.questions.map((q) => el("p", {}, "- ", q))] : [],
+      ticketGroup("Waiting on you", tk.waiting), ticketGroup("In progress", tk.inProgress),
+      ticketGroup("Open", tk.open), ticketGroup("Resolved", tk.resolved),
+      list(r.incidents).length ? [el("h3", {}, "Incidents"), ...r.incidents.map((i) => el("p", {}, el("b", {}, i.number, " "), i.title))] : []);
+  }
+  function showReportList(list) {
+    if (!list.length) return $("reports").replaceChildren(el("p", { class: "hint" }, "No reports yet."));
+    $("reports").replaceChildren(...list.map((r) => {
+      const b = el("button", { type: "button", class: "rep", "aria-expanded": "false" }, periodTitle(r));
+      b.addEventListener("click", () => openReport(r.id, b));
+      return b;
+    }));
+  }
+  async function openReport(id, btn) {
+    for (const b of document.querySelectorAll(".rep")) b.setAttribute("aria-expanded", String(b === btn));
+    $("reportView").replaceChildren(el("p", { class: "hint" }, "Loading…"));
+    try {
+      const { j } = await post("report-history", { id });
+      $("reportView").replaceChildren(j.ok ? reportDoc(j.report) : el("p", { class: "hint" }, j.error || "That report can't load right now."));
+    } catch { $("reportView").replaceChildren(el("p", { class: "hint" }, "That report can't load right now.")); }
+  }
+  // Never lets a reports problem touch the tickets and form above.
+  async function loadReports() {
+    try {
+      const { j } = await post("report-history");
+      if (!j.ok) return $("reports").replaceChildren(el("p", { class: "hint" }, "No reports yet."));
+      showReportList(j.reports || []);
+    } catch { $("reports").replaceChildren(el("p", { class: "hint" }, "No reports yet.")); }
+  }
+
   async function load() {
     if (!/^[0-9a-f]{64}$/.test(token)) return fail("This link isn't complete. Please use the full link Dragon Unicorn Labs sent you.");
     const signoffCode = new URLSearchParams(location.hash.slice(1)).get("signoff");
@@ -357,6 +445,7 @@
     });
     showRequests(j.tickets);
     $("loading").hidden = true; $("app").hidden = false;
+    loadReports();
     const go = new URLSearchParams(location.hash.slice(1)).get("go");
     if (signoffCode) return showSignoff(signoffCode, j.signoff);
     if (go === "problem") showProblem(); else if (go === "change") showChange(); else if (go === "question") showForm(go); else showHome();

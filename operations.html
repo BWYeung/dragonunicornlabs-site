@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Operations | Dragon Unicorn Labs</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  /* Ben's operations page: is anything broken, and what's open. Desk staff only. */
+  main { max-width: 980px; }
+  h2 { font-size: var(--dul-size-h2); margin: 28px 0 8px; }
+  h3 { font-size: var(--dul-size-h3); margin: 16px 0 6px; }
+  button.plain, button.primary, button.danger { font: inherit; font-size: 15px; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  button.primary { background: var(--dul-action); color: var(--dul-on-action); border: 0; font-weight: 600; }
+  button.plain { background: var(--dul-bg); color: var(--dul-text); border: 1px solid var(--dul-line); }
+  button.danger { background: var(--dul-bg); color: var(--dul-alert); border: 1px solid var(--dul-alert); }
+  input, textarea { font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--dul-line); border-radius: 6px; width: 100%; background: var(--dul-bg); color: var(--dul-text); }
+  textarea { min-height: 90px; }
+  label { display: block; font-weight: 600; margin: 12px 0 4px; font-size: 15px; }
+  .small { font-size: var(--dul-size-small); color: var(--dul-text-muted); }
+  #msg { margin: 8px 0; min-height: 1.4em; }
+  #msg.err { color: var(--dul-alert); } #msg.ok { color: var(--dul-text); font-weight: 600; }
+  .attention li { margin: 4px 0; }
+  .attention li.urgent { color: var(--dul-alert); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .tile { background: var(--dul-surface); border-radius: var(--dul-radius); padding: 10px 12px; }
+  .tile .n { font-size: 1.4rem; font-weight: 700; }
+  .tile.bad { border-left: 4px solid var(--dul-alert); }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--dul-line); vertical-align: top; }
+  td.num, th.num { text-align: right; }
+  tr.flag td { background: var(--dul-flame-soft); }
+  .scroll { overflow-x: auto; }
+  .held { border: 1px solid var(--dul-line); border-radius: var(--dul-radius); padding: 10px 12px; margin: 8px 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  pre.preview { white-space: pre-wrap; word-break: break-word; background: var(--dul-surface); padding: 12px; border-radius: 6px; font-size: 14px; max-height: 420px; overflow: auto; }
+  @media (max-width: 560px) { header, main { padding: 0 14px; } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="index.html">Dragon Unicorn Labs · Operations</a>
+  <button id="signout" class="plain" hidden>Sign out</button>
+</header>
+<main>
+  <p id="msg" role="status"></p>
+
+  <!-- Sign in: the same desk staff login as the Service Desk page. -->
+  <form id="login" class="card" hidden>
+    <h1>Sign in</h1>
+    <label for="email">Email</label><input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+    <p><button class="primary" type="submit">Sign in</button></p>
+  </form>
+
+  <div id="app" hidden>
+    <p class="actions"><button id="refresh" class="plain" type="button">Refresh</button> <span id="asof" class="small"></span></p>
+
+    <section>
+      <h2>Needs attention</h2>
+      <div id="attention"></div>
+    </section>
+
+    <section>
+      <h2>System health</h2>
+      <div id="health"></div>
+    </section>
+
+    <section>
+      <h2>Per client</h2>
+      <div id="clients" class="scroll"></div>
+    </section>
+
+    <section>
+      <h2>Outstanding</h2>
+      <div id="outstanding"></div>
+    </section>
+
+    <section>
+      <h2>Held and failed reports</h2>
+      <div id="held"></div>
+      <div id="review" hidden></div>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  // ---------------------------------------------------------------- settings
+  // The publishable key is meant for web pages: it lets the page sign in with Supabase Auth and nothing
+  // else. The data is only reachable through ops-dashboard and desk-staff, which check the login.
+  const SUPABASE = "https://rrlmsqdnilwdzcvtjlcc.supabase.co";
+  const PUBLISHABLE_KEY = "sb_publishable_O0NWyLfeck2OSa_i6Td-lw_n0m2jIl_";
+  const FN = SUPABASE + "/functions/v1/";
+  const KEY = "dsd_session"; // shared with service-desk.html: one sign-in for both staff pages
+
+  const $ = (id) => document.getElementById(id);
+  // Builds elements without ever parsing text as HTML: report and caller text come from callers and the AI.
+  function el(tag, props, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (k === "class") n.className = v; else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else if (v !== null && v !== undefined && v !== false) n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) n.append(c instanceof Node ? c : String(c));
+    return n;
+  }
+  const say = (text, kind = "") => { $("msg").textContent = text; $("msg").className = kind; };
+  const when = (iso) => iso ? new Date(iso).toLocaleString([], { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "never";
+  const day = (ymd) => ymd ? new Date(`${ymd}T12:00:00Z`).toLocaleDateString([], { month: "short", day: "numeric", timeZone: "UTC" }) : "";
+  const period = (p) => `${day(p.start)} to ${day(p.end)}`;
+  const kindLabel = (k) => k === "mid_month" ? "Mid-month" : "Weekly";
+  const HOURS = 3_600_000;
+
+  // ---------------------------------------------------------------- sign-in (Supabase Auth REST)
+  let session = null;
+  try { session = JSON.parse(localStorage.getItem(KEY)); } catch { session = null; }
+  async function auth(grant, body) {
+    const r = await fetch(`${SUPABASE}/auth/v1/token?grant_type=${grant}`, {
+      method: "POST", headers: { apikey: PUBLISHABLE_KEY, "content-type": "application/json" }, body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error_description || j.msg || "Sign-in failed.");
+    session = { access: j.access_token, refresh: j.refresh_token, until: Date.now() + (j.expires_in - 60) * 1000 };
+    localStorage.setItem(KEY, JSON.stringify(session));
+  }
+  async function token() {
+    if (!session) return null;
+    if (Date.now() > session.until) {
+      try { await auth("refresh_token", { refresh_token: session.refresh }); } catch { signOut(); return null; }
+    }
+    return session.access;
+  }
+  function signOut() { session = null; localStorage.removeItem(KEY); show(); }
+
+  async function call(fn, body) {
+    const t = await token();
+    if (!t) { show(); throw new Error("Please sign in."); }
+    const r = await fetch(FN + fn, { method: "POST", headers: { authorization: `Bearer ${t}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({ ok: false, error: "No answer from the server." }));
+    if (r.status === 401) { signOut(); throw new Error(j.error || "Please sign in."); }
+    if (!r.ok || j.ok === false) throw new Error((j.errors && j.errors.join(" ")) || j.error || "Something went wrong.");
+    return j;
+  }
+  const ops = (action, extra = {}) => call("ops-dashboard", { action, ...extra });
+
+  // ---------------------------------------------------------------- loading
+  function show() {
+    const signedIn = !!session;
+    $("login").hidden = signedIn; $("app").hidden = !signedIn; $("signout").hidden = !signedIn;
+    // Signed out: nothing but the sign-in form. Clear anything a previous session showed.
+    if (!signedIn) { for (const id of ["attention", "health", "clients", "outstanding", "held", "review"]) $(id).replaceChildren(); return; }
+    load();
+  }
+
+  async function load() {
+    say("Loading…");
+    // Open tickets come straight from the desk, as on the Service Desk page.
+    const [sum, held, desk] = await Promise.allSettled([ops("summary"), ops("held"), call("desk-staff", { action: "list", view: "open" })]);
+    if (!session) return;
+    const problems = [sum, held, desk].filter((x) => x.status === "rejected").map((x) => x.reason.message);
+    say(problems.length ? problems[0] : "", problems.length ? "err" : "");
+    const s = sum.status === "fulfilled" ? sum.value : null;
+    const h = held.status === "fulfilled" ? held.value.held : null;
+    const tickets = desk.status === "fulfilled" ? desk.value.tickets : null;
+    renderAttention(s, h, tickets);
+    renderHealth(s, tickets);
+    renderClients(s);
+    renderOutstanding(h, tickets);
+    renderHeld(h);
+    $("asof").textContent = `Updated ${when(new Date().toISOString())}`;
+  }
+
+  // ---------------------------------------------------------------- needs attention (built in code)
+  function renderAttention(s, held, tickets) {
+    const items = [];
+    const add = (text, urgent = false) => items.push(el("li", { class: urgent ? "urgent" : "" }, text));
+    if (s) {
+      const d = s.system.dailyCheck;
+      if (!d.at) add("No daily check has been recorded.", true);
+      else if (Date.now() - Date.parse(d.at) > 26 * HOURS) add(`The daily check hasn't run since ${when(d.at)}.`, true);
+      else if (d.ok === false) add(`The last daily check (${when(d.at)}) found a problem. See the alert email.`, true);
+      for (const c of s.clients) {
+        if (c.zeroCalls) add(`${c.business}: no calls in 7 days (usually about ${c.usual7d} a week).`, true);
+        if (c.failedDeliveries7d > 0) add(`${c.business}: ${c.failedDeliveries7d} owner text or email${c.failedDeliveries7d === 1 ? "" : "s"} failed in 7 days.`, true);
+        if (c.lastReport && c.lastReport.status === "failed") add(`${c.business}: the last report failed to send.`, true);
+      }
+      for (const x of s.stuck) add(`${x.business}: the ${kindLabel(x.kind).toLowerCase()} report for ${period(x.period)} was started but never filled in (since ${when(x.created_at)}).`, true);
+    }
+    if (held) for (const r of held.filter((r) => r.sendable)) add(`${r.business}: ${kindLabel(r.kind).toLowerCase()} report for ${period(r.period)} is held (${r.reasons.join("; ")}).`);
+    // Filled in but held for no reason: the job saved it just before sending, then stopped.
+    if (held) for (const r of held.filter((r) => r.status === "held" && !r.empty && r.reasons.length === 0)) {
+      add(`${r.business}: report for ${period(r.period)} may have gone out but wasn't recorded. Check Resend.`, true);
+    }
+    if (tickets) {
+      const breached = tickets.filter((t) => t.sla_stage === "breached").length;
+      if (breached) add(`${breached} desk ticket${breached === 1 ? " is" : "s are"} past due.`, true);
+    }
+    $("attention").replaceChildren(items.length ? el("ul", { class: "attention" }, items) : el("p", {}, s ? "Nothing needs attention." : "Couldn't check."));
+  }
+
+  // ---------------------------------------------------------------- system health
+  const ALERT_LABEL = {
+    lead_not_delivered: "Lead reached no one", text_failed: "Lead text failed", email_failed: "Lead email failed",
+    no_business: "Call matched no business", people_lookup_failed: "People lookup failed", webhook_crashed: "After-call step crashed",
+    text_undelivered: "Text not delivered", daily_check: "Daily check emails", desk_unreachable: "Support call missed the desk",
+    report_held: "Report held", report_failed: "Report failed",
+  };
+  function tile(label, value, bad = false) {
+    return el("div", { class: `tile${bad ? " bad" : ""}` }, el("div", { class: "small" }, label), el("div", { class: "n" }, String(value)));
+  }
+  function renderHealth(s, tickets) {
+    if (!s) return $("health").replaceChildren(el("p", { class: "small" }, "Couldn't load system health."));
+    const d = s.system.dailyCheck;
+    const incidents = tickets ? tickets.filter((t) => t.type === "incident").length : "?";
+    const alerts = Object.entries(s.system.alerts7d).filter(([, n]) => n > 0);
+    $("health").replaceChildren(
+      el("div", { class: "grid" },
+        tile("Last daily check", d.at ? `${when(d.at)} · ${d.ok ? "all clear" : "problem"}` : "none recorded", !d.at || d.ok === false),
+        tile("Failed owner texts and emails, 7 days", s.system.failedDeliveries7d, s.system.failedDeliveries7d > 0),
+        tile("Open desk incidents", incidents, typeof incidents === "number" && incidents > 0),
+        tile("Report job last made a report", when(s.system.lastReportRun))),
+      el("h3", {}, "Alerts in the last 7 days"),
+      alerts.length
+        ? el("table", {}, el("tbody", {}, alerts.map(([k, n]) => el("tr", {}, el("td", {}, ALERT_LABEL[k] || k), el("td", { class: "num" }, String(n))))))
+        : el("p", { class: "small" }, "No alerts."),
+      el("p", { class: "small" }, "The desk tick's last run isn't shown here yet."));
+  }
+
+  // ---------------------------------------------------------------- per client
+  function renderClients(s) {
+    if (!s) return $("clients").replaceChildren(el("p", { class: "small" }, "Couldn't load clients."));
+    if (!s.clients.length) return $("clients").replaceChildren(el("p", {}, "No active clients."));
+    const head = el("tr", {}, ["Business", "Calls, 7 days", "Usual week", "Failed deliveries", "Unanswered questions, 30 days", "Last report"]
+      .map((h, i) => el("th", { class: i > 0 && i < 5 ? "num" : "" }, h)));
+    const rows = s.clients.map((c) => el("tr", { class: c.zeroCalls ? "flag" : "" },
+      el("td", {}, c.business),
+      el("td", { class: "num" }, c.zeroCalls ? `${c.calls7d} (none!)` : String(c.calls7d)),
+      el("td", { class: "num" }, String(c.usual7d)),
+      el("td", { class: "num" }, String(c.failedDeliveries7d)),
+      el("td", { class: "num" }, String(c.unansweredQuestions30d)),
+      el("td", {}, c.lastReport ? `${c.lastReport.status}, ${when(c.lastReport.at)}` : "none yet")));
+    $("clients").replaceChildren(el("table", {}, el("thead", {}, head), el("tbody", {}, rows)));
+  }
+
+  // ---------------------------------------------------------------- outstanding
+  function renderOutstanding(held, tickets) {
+    const out = [el("h3", {}, "Open desk tickets")];
+    if (!tickets) out.push(el("p", { class: "small" }, "Couldn't load desk tickets."));
+    else if (!tickets.length) out.push(el("p", {}, "No open tickets."));
+    else {
+      const groups = new Map();
+      for (const t of tickets) {
+        const k = t.organization || "No business";
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(t);
+      }
+      for (const [org, list] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) {
+        out.push(el("p", {}, el("b", {}, org)), el("table", {}, el("tbody", {}, list.map((t) => el("tr", {},
+          el("td", {}, el("a", { href: `service-desk.html#${t.number}` }, t.number)),
+          el("td", {}, t.title),
+          el("td", {}, String(t.status || "").replaceAll("_", " ")),
+          el("td", {}, t.sla_stage === "paused" ? "waiting on client" : t.sla_due ? `${t.sla_stage === "breached" ? "breached " : "due "}${when(t.sla_due)}` : ""))))));
+      }
+    }
+    out.push(el("h3", {}, "Held and failed reports"));
+    if (!held) out.push(el("p", { class: "small" }, "Couldn't load held reports."));
+    else if (!held.length) out.push(el("p", {}, "None held or failed."));
+    else out.push(el("ul", {}, held.map((r) => el("li", {}, `${r.business}, ${period(r.period)}: ${heldLine(r)}`))));
+    $("outstanding").replaceChildren(...out);
+  }
+
+  // ---------------------------------------------------------------- held reports queue
+  // Held and failed reports both wait on Ben. A failed one can only be skipped (after checking Resend).
+  function heldLine(r) {
+    if (r.status === "failed") return "Failed to send. Check Resend first; skip it if it went out.";
+    return r.reasons.length ? `Held: ${r.reasons.join("; ")}` : "No reason recorded";
+  }
+  function renderHeld(held) {
+    $("review").hidden = true; $("review").replaceChildren();
+    if (!held) return $("held").replaceChildren(el("p", { class: "small" }, "Couldn't load held reports."));
+    if (!held.length) return $("held").replaceChildren(el("p", {}, "No reports waiting for review."));
+    $("held").replaceChildren(...held.map((r) => el("div", { class: "held" },
+      el("div", {}, el("b", {}, r.business), ` · ${kindLabel(r.kind)} · ${period(r.period)}${r.status === "failed" ? " · failed" : ""}`),
+      el("div", { class: "small" }, heldLine(r)),
+      el("div", { class: "actions" }, el("button", { class: "plain", type: "button", onclick: () => openReport(r.id) }, "Open")))));
+  }
+
+  async function openReport(id) {
+    say("Loading the report…");
+    let rep;
+    try { rep = (await ops("get", { id })).report; } catch (e) { return say(e.message, "err"); }
+    say("");
+    const data = rep.report || {};
+    const box = $("review");
+    if (!data.counts) {
+      box.replaceChildren(el("h3", {}, `${rep.business} · ${period(rep.period)}`),
+        el("p", {}, rep.status === "failed"
+          ? "This report failed before it was filled in, so nothing was sent. The alert email says why; skip it."
+          : "This report was never filled in, so there is nothing to send. Check the client-reports logs for why the job stopped, then skip it."),
+        el("div", { class: "actions" }, skipButton(rep)));
+      box.hidden = false; box.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    const c = data.counts;
+    const opening = el("textarea", { id: "r-opening", maxlength: "400" });
+    opening.value = data.opening || "";
+    const lines = (data.flagged || []).map((f) => {
+      // A line the AI wrote must stay (it can be changed, not blanked). A call it wrote nothing for may be
+      // left blank: the email then shows that call's own summary.
+      const input = el("input", { id: `r-line-${f.callId}`, maxlength: "160", required: f.oneLiner != null,
+        placeholder: f.oneLiner == null ? (f.summary ? `Blank: shows "${f.summary}"` : "Blank: no note") : null });
+      input.value = f.oneLiner || "";
+      input.dataset.callId = f.callId;
+      return { f, input };
+    });
+    box.replaceChildren(
+      el("h3", {}, `${rep.business} · ${kindLabel(rep.kind)} · ${period(rep.period)}`),
+      el("p", { class: "small" }, rep.status === "failed" ? "This report's send failed."
+        : rep.holdReasons.length ? `Held because: ${rep.holdReasons.join("; ")}` : "No hold reason recorded."),
+      el("p", {}, `Counts the text may use: ${c.calls} calls, ${c.chats} chats, ${c.leads} leads, ${c.transfers} transfers. Use digits; no other numbers or percentages.`),
+      el("label", { for: "r-opening" }, "Opening (up to 400 characters)"), opening,
+      lines.length ? el("h3", {}, "One line per call worth a look (up to 160 characters each)") : null,
+      lines.map(({ f, input }) => el("div", {},
+        el("label", { for: input.id }, `${f.reason === "urgent" ? "Urgent" : "Unhappy caller"}${f.who ? `: ${f.who}` : ""}`),
+        input)),
+      el("div", { class: "actions" },
+        rep.status === "held" ? el("button", { class: "plain", type: "button", onclick: () => saveReport(rep, opening, lines) }, "Save changes") : null,
+        rep.sendable ? el("button", { class: "primary", type: "button", onclick: (e) => sendReport(rep, e.currentTarget) }, "Send") : null,
+        skipButton(rep)),
+      rep.sendable ? null : el("p", { class: "small" }, rep.status === "failed"
+        ? "Send isn't offered for a failed report: it may have been delivered. Check Resend first; skip it if it went out."
+        : "Send isn't offered for this report: it may already have gone out. Check Resend first."),
+      el("h3", {}, "The email as it stands (plain text)"),
+      el("pre", { class: "preview" }, rep.text || ""));
+    box.hidden = false;
+    box.scrollIntoView({ behavior: "smooth" });
+  }
+
+  async function saveReport(rep, opening, lines) {
+    const oneLiners = {};
+    for (const { f, input } of lines) {
+      if (f.oneLiner != null && !input.value.trim()) { input.focus(); return say("Every call that had a line needs one. Change it, don't blank it.", "err"); }
+      if (input.value.trim()) oneLiners[f.callId] = input.value;
+    }
+    try {
+      await ops("save", { id: rep.id, opening: opening.value, oneLiners });
+      await openReport(rep.id);
+      say("Saved. The email has been rebuilt with your changes; read it below, then Send.", "ok");
+    } catch (e) { say(`Not saved: ${e.message}`, "err"); }
+  }
+
+  async function sendReport(rep, button) {
+    if (button.disabled) return;
+    if (!confirm(`Send the ${period(rep.period)} report to ${rep.business}'s report recipients now? Save any changes first.`)) return;
+    // One send at a time: a second request while the first is in flight could hit Resend's 409 for the same
+    // key, and that would be recorded as a failed send.
+    button.disabled = true; button.textContent = "Sending…";
+    try {
+      const j = await ops("send", { id: rep.id });
+      say(j.note ? `Sent, but: ${j.note}` : `Sent to ${rep.business}.`, j.note ? "err" : "ok");
+      await load();
+    } catch (e) { say(e.message, "err"); button.disabled = false; button.textContent = "Send"; }
+  }
+
+  function skipButton(rep) {
+    return el("button", { class: "danger", type: "button", onclick: async () => {
+      if (!confirm(`Skip the ${period(rep.period)} report for ${rep.business}? It won't be sent.`)) return;
+      try { await ops("skip", { id: rep.id }); say(`Skipped the report for ${rep.business}.`, "ok"); await load(); }
+      catch (e) { say(e.message, "err"); }
+    } }, "Skip");
+  }
+
+  // ---------------------------------------------------------------- wiring
+  $("login").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try { await auth("password", { email: $("email").value, password: $("password").value }); say(""); show(); }
+    catch (err) { say(err.message, "err"); }
+  });
+  $("signout").addEventListener("click", signOut);
+  $("refresh").addEventListener("click", load);
+  show();
+})();
+</script>
+</body>
+</html>
