@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,7 +26,7 @@
   .attention li { margin: 4px 0; }
   .attention li.urgent { color: var(--dul-alert); font-weight: 600; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
-  .tile { background: var(--dul-surface); border-radius: var(--dul-radius); padding: 10px 12px; }
+  .tile { background: var(--dul-surface); color: var(--dul-text); border-radius: var(--dul-radius); padding: 10px 12px; }
   .tile .n { font-size: 1.4rem; font-weight: 700; }
   .tile.bad { border-left: 4px solid var(--dul-alert); }
   table { border-collapse: collapse; width: 100%; font-size: 15px; }
@@ -266,10 +266,6 @@
           el("td", {}, t.sla_stage === "paused" ? "waiting on client" : t.sla_due ? `${t.sla_stage === "breached" ? "breached " : "due "}${when(t.sla_due)}` : ""))))));
       }
     }
-    out.push(el("h3", {}, "Held and failed reports"));
-    if (!held) out.push(el("p", { class: "small" }, "Couldn't load held reports."));
-    else if (!held.length) out.push(el("p", {}, "None held or failed."));
-    else out.push(el("ul", {}, held.map((r) => el("li", {}, `${r.business}, ${period(r.period)}: ${heldLine(r)}`))));
     $("outstanding").replaceChildren(...out);
   }
 
